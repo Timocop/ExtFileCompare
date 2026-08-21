@@ -190,6 +190,7 @@
     </None>
     <None Include="..\LICENSE-SKIA">
       <Link>LICENSE-SKIA</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="app.config" />
     <None Include="My Project\Application.myapp">
