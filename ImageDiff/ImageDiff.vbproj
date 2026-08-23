@@ -202,6 +202,10 @@
       <CustomToolNamespace>My</CustomToolNamespace>
       <LastGenOutput>Settings.Designer.vb</LastGenOutput>
     </None>
+    <None Include="third-party\LICENSE-FFMPEG.GPLv2" />
+    <None Include="third-party\LICENSE-FFMPEG.GPLv3" />
+    <None Include="third-party\LICENSE-FFMPEG.LGPLv2.1" />
+    <None Include="third-party\LICENSE-FFMPEG.LGPLv3" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

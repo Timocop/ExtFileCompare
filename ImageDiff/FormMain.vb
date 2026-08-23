@@ -1,14 +1,20 @@
-﻿Public Class FormMain
+﻿Imports System.Text.RegularExpressions
+
+Public Class FormMain
     Public Const HASH_CACHE_VERSION As Integer = 1
 
     Private g_ClassScanner As ClassScanner
 
     Private g_bIgnoreSelection As Boolean = False
+    Private Shared g_mImageSyncLock As New Object
 
     Enum ENUM_HASHING_METHOD
         GDI
         MAGICK
         SKIA
+
+        SHA256
+        VIDEO_GDI
 
         __MAX
     End Enum
@@ -71,13 +77,19 @@
         Public Overrides Function ToString() As String
             Select Case (iMethod)
                 Case ENUM_HASHING_METHOD.GDI
-                    Return "GDI"
+                    Return "Image GDI"
 
                 Case ENUM_HASHING_METHOD.MAGICK
-                    Return "Magick"
+                    Return "Image Magick"
 
                 Case ENUM_HASHING_METHOD.SKIA
-                    Return "Skia"
+                    Return "Image Skia"
+
+                Case ENUM_HASHING_METHOD.SHA256
+                    Return "File SHA256"
+
+                Case ENUM_HASHING_METHOD.VIDEO_GDI
+                    Return "Video FFmpeg (GDI)"
             End Select
 
             Return "Unknown"
@@ -179,32 +191,33 @@
             Return
         End If
 
+        Dim mHasersList As New List(Of ClassScanner.IImageHasher)
+        mHasersList.Add(New ClassScanner.ClassHasherVideoGdi) ' Do first. Simple format type checking, fastest.
+        mHasersList.Add(New ClassScanner.ClassHasherGdi)
+        mHasersList.Add(New ClassScanner.ClassHasherSkia)
+        mHasersList.Add(New ClassScanner.ClassHasherMagick)
+
         ' Show preview 
         If (mFileNode IsNot Nothing) Then
             SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen))
 
             If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
-                Try
-                    Using i As New Bitmap(mFileNode.m_ImageInfo.sFile)
-                        SetPreviewImage(PictureBox_ImageAPreview, i, mFileNode, mParentFileNode, iDifferenceAlpha)
-                    End Using
-                Catch ex As Exception
+                Dim mImageA As Image = Nothing
+
+                For Each mHasher In mHasersList
                     Try
-                        ' Unsupported image, try skia
-                        Using i = SkiaSharp.SKBitmap.Decode(mFileNode.m_ImageInfo.sFile)
-                            SetPreviewImage(PictureBox_ImageAPreview, i, mFileNode, mParentFileNode, iDifferenceAlpha)
-                        End Using
-                    Catch ex2 As Exception
-                        Try
-                            ' Unsupported image, try Magick
-                            Using i As New ImageMagick.MagickImage(mFileNode.m_ImageInfo.sFile)
-                                SetPreviewImage(PictureBox_ImageAPreview, i, mFileNode, mParentFileNode, iDifferenceAlpha)
-                            End Using
-                        Catch ex3 As Exception
-                            SetPreviewImage(PictureBox_ImageAPreview, Nothing, New STRUC_IMAGE_INFO(), New STRUC_IMAGE_INFO(), 0.0F)
-                        End Try
+                        If (mHasher.IsSupported(mFileNode.m_ImageInfo.sFile)) Then
+                            mImageA = mHasher.GetImage(mFileNode.m_ImageInfo.sFile)
+
+                            If (mImageA IsNot Nothing) Then
+                                Exit For
+                            End If
+                        End If
+                    Catch ex As Exception
                     End Try
-                End Try
+                Next
+
+                SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
             Else
                 SetPreviewImage(PictureBox_ImageAPreview, Nothing, New STRUC_IMAGE_INFO(), New STRUC_IMAGE_INFO(), 0.0F)
             End If
@@ -216,27 +229,22 @@
             SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow))
 
             If (IO.File.Exists(mParentFileNode.m_ImageInfo.sFile)) Then
-                Try
-                    Using i As New Bitmap(mParentFileNode.m_ImageInfo.sFile)
-                        SetPreviewImage(PictureBox_ImageBPreview, i, mParentFileNode, mFileNode, iDifferenceAlpha)
-                    End Using
-                Catch ex As Exception
+                Dim mImageB As Image = Nothing
+
+                For Each mHasher In mHasersList
                     Try
-                        ' Unsupported image, try skia
-                        Using i = SkiaSharp.SKBitmap.Decode(mParentFileNode.m_ImageInfo.sFile)
-                            SetPreviewImage(PictureBox_ImageBPreview, i, mParentFileNode, mFileNode, iDifferenceAlpha)
-                        End Using
-                    Catch ex2 As Exception
-                        Try
-                            ' Unsupported image, try Magick
-                            Using i As New ImageMagick.MagickImage(mParentFileNode.m_ImageInfo.sFile)
-                                SetPreviewImage(PictureBox_ImageBPreview, i, mParentFileNode, mFileNode, iDifferenceAlpha)
-                            End Using
-                        Catch ex3 As Exception
-                            SetPreviewImage(PictureBox_ImageBPreview, Nothing, New STRUC_IMAGE_INFO(), New STRUC_IMAGE_INFO(), 0.0F)
-                        End Try
+                        If (mHasher.IsSupported(mParentFileNode.m_ImageInfo.sFile)) Then
+                            mImageB = mHasher.GetImage(mParentFileNode.m_ImageInfo.sFile)
+
+                            If (mImageB IsNot Nothing) Then
+                                Exit For
+                            End If
+                        End If
+                    Catch ex As Exception
                     End Try
-                End Try
+                Next
+
+                SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
             Else
                 SetPreviewImage(PictureBox_ImageBPreview, Nothing, New STRUC_IMAGE_INFO(), New STRUC_IMAGE_INFO(), 0.0F)
             End If
@@ -300,9 +308,11 @@
                 Dim iHashingMethod As ENUM_HASHING_METHOD = DirectCast(ComboBox_HashingMethod.SelectedItem, STRUC_HASHING_METHOD_ITEM).iMethod
                 Dim bHighQualityHashing As Boolean = (ComboBox_HashingQuality.SelectedIndex = 0)
                 Dim bUseCaching As Boolean = CheckBox_Caching.Checked
+                Dim iMaxFileSize As Long = CLng(NumericUpDown_FileMaxSize.Value) * 1024 * 1024
 
                 Using i As New SaveFileDialog
                     i.FileName = "Select folder..."
+                    i.OverwritePrompt = False
 
                     If (i.ShowDialog = DialogResult.OK) Then
                         sDirectory = IO.Path.GetDirectoryName(i.FileName)
@@ -312,7 +322,7 @@
                     End If
                 End Using
 
-                g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching)
+                g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching, iMaxFileSize)
                 g_ClassScanner.Start()
             Else
                 g_ClassScanner.Abort()
@@ -446,7 +456,7 @@
         End Try
     End Sub
 
-    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Object, mMainImageInfo As ClassImageTreeNode, mSecondImageInfo As ClassImageTreeNode, iDifferenceAlpha As Single)
+    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Image, mMainImageInfo As ClassImageTreeNode, mSecondImageInfo As ClassImageTreeNode, iDifferenceAlpha As Single)
         SetPreviewImage(mImageControl,
                         mImage,
                         If(mMainImageInfo Is Nothing, New STRUC_IMAGE_INFO(), mMainImageInfo.m_ImageInfo),
@@ -454,7 +464,7 @@
                         iDifferenceAlpha)
     End Sub
 
-    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Object, mMainImageInfo As STRUC_IMAGE_INFO, mSecondImageInfo As STRUC_IMAGE_INFO, iDifferenceAlpha As Single)
+    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Image, mMainImageInfo As STRUC_IMAGE_INFO, mSecondImageInfo As STRUC_IMAGE_INFO, iDifferenceAlpha As Single)
         If (mImageControl.Image IsNot Nothing) Then
             mImageControl.Image.Dispose()
 
@@ -470,56 +480,18 @@
             Return
         End If
 
-        Select Case (True)
-            Case (TypeOf mImage Is Image)
-                Dim mNewImage = DirectCast(mImage, Image)
+        Using mStream As New IO.MemoryStream()
+            mImage.Save(mStream, Imaging.ImageFormat.Png)
+            mStream.Position = 0
 
-                Using mStream As New IO.MemoryStream()
-                    mNewImage.Save(mStream, Imaging.ImageFormat.Jpeg)
-                    mStream.Position = 0
+            Dim mPreviewImage As Image = Image.FromStream(mStream)
+            If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
+                DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
+            End If
 
-                    Dim mPreviewImage As Image = Image.FromStream(mStream)
-                    If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
-                        DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
-                    End If
-
-                    mImageControl.Image = mPreviewImage
-                    mImageControl.Tag = mMainImageInfo.sFile
-                End Using
-
-            Case (TypeOf mImage Is ImageMagick.MagickImage)
-                Dim mNewImage = DirectCast(mImage, ImageMagick.MagickImage)
-
-                Using mStream As New IO.MemoryStream()
-                    mNewImage.Write(mStream, ImageMagick.MagickFormat.Jpg)
-                    mStream.Position = 0
-
-                    Dim mPreviewImage As Image = Image.FromStream(mStream)
-                    If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
-                        DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
-                    End If
-
-                    mImageControl.Image = mPreviewImage
-                    mImageControl.Tag = mMainImageInfo.sFile
-                End Using
-
-            Case (TypeOf mImage Is SkiaSharp.SKBitmap)
-                Dim mNewImage = DirectCast(mImage, SkiaSharp.SKBitmap)
-
-                Using mStream As New IO.MemoryStream()
-                    Dim mData = mNewImage.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 95)
-                    mData.SaveTo(mStream)
-                    mStream.Position = 0
-
-                    Dim mPreviewImage As Image = Image.FromStream(mStream)
-                    If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
-                        DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
-                    End If
-
-                    mImageControl.Image = mPreviewImage
-                    mImageControl.Tag = mMainImageInfo.sFile
-                End Using
-        End Select
+            mImageControl.Image = mPreviewImage
+            mImageControl.Tag = mMainImageInfo.sFile
+        End Using
     End Sub
 
     Private Sub DrawImageDifferenceFromHash(mImage As Image, iHashA As Byte(), iHashB As Byte(), iAlpha As Single)
@@ -613,6 +585,7 @@
         Property m_HashingMethod As ENUM_HASHING_METHOD
         Property m_HighQualityHashing As Boolean
         Property m_UseCaching As Boolean
+        Property m_MaxFileSize As Long
 
         Private g_mThreadLock As New Object
         Private g_mHashCache As New Dictionary(Of String, Byte())(StringComparer.InvariantCultureIgnoreCase)
@@ -627,7 +600,8 @@
                        _ThumbSize As Integer,
                        _HashingMethod As ENUM_HASHING_METHOD,
                        _HighQualityHashing As Boolean,
-                       _UseCaching As Boolean)
+                       _UseCaching As Boolean,
+                       _MaxFileSize As Long)
             g_fFormMain = _FormMain
             m_Directory = _Directory
             m_IncludeSubDirectories = _IncludeSubDirectories
@@ -637,6 +611,7 @@
             m_HashingMethod = _HashingMethod
             m_HighQualityHashing = _HighQualityHashing
             m_UseCaching = _UseCaching
+            m_MaxFileSize = _MaxFileSize
         End Sub
 
         Public Sub Start()
@@ -679,6 +654,10 @@
                 End SyncLock
             End Get
             Set(value As Byte())
+                If (value Is Nothing) Then
+                    Return
+                End If
+
                 SyncLock g_mHashCacheLock
                     g_mHashCache(sFile) = value
                     g_bHashCacheChanged = True
@@ -731,6 +710,7 @@
                 Dim iThumbSize As Integer = m_ThumbSize
                 Dim iHashingMethod As ENUM_HASHING_METHOD = m_HashingMethod
                 Dim bUseCaching As Boolean = m_UseCaching
+                Dim iMaxFileSize As Long = m_MaxFileSize
 
                 g_fFormMain.BeginInvoke(Sub() g_fFormMain.Button_Select.Text = "Abort")
 
@@ -802,6 +782,7 @@
                                 mData("IsPreHashing") = (j = 0)
                                 mData("HashingMethod") = iHashingMethod
                                 mData("ThumbSize") = iThumbSize
+                                mData("MaxFileSize") = iMaxFileSize
 
                                 Dim mThread As New Threading.Thread(AddressOf ThreadSubScanner)
                                 mThread.IsBackground = True
@@ -871,27 +852,20 @@
                 mTimeTaken.Stop()
 
                 ' Get failed files to display later
-                Dim mFailedFiles As New List(Of String)
+                Dim mFailedFiles As New List(Of ListViewItem)
                 For Each sFile As String In sFiles
                     If (m_HashCache(sFile).Length > 0) Then
                         Continue For
                     End If
 
-                    mFailedFiles.Add(sFile)
+                    mFailedFiles.Add(New ListViewItem(New String() {sFile}))
                 Next
 
 
                 g_fFormMain.BeginInvoke(Sub()
-                                            Try
-                                                g_fFormMain.ClassListViewEx_FailedFiles.BeginUpdate()
-                                                g_fFormMain.ClassListViewEx_FailedFiles.Items.Clear()
+                                            g_fFormMain.ClassListViewEx_FailedFiles.Items.Clear()
 
-                                                For Each sFile In mFailedFiles.ToArray
-                                                    g_fFormMain.ClassListViewEx_FailedFiles.Items.Add(New ListViewItem(New String() {sFile}))
-                                                Next
-                                            Finally
-                                                g_fFormMain.ClassListViewEx_FailedFiles.EndUpdate()
-                                            End Try
+                                            g_fFormMain.ClassListViewEx_FailedFiles.Items.AddRange(mFailedFiles.ToArray)
                                         End Sub)
 
                 g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Text = "Preparing...")
@@ -990,8 +964,7 @@
                 Dim bIsPreHashing = DirectCast(mData("IsPreHashing"), Boolean)
                 Dim iHashingMethod = DirectCast(mData("HashingMethod"), ENUM_HASHING_METHOD)
                 Dim iThumbSize = DirectCast(mData("ThumbSize"), Integer)
-
-                Dim MAX_FILE_SIZE As Integer = 100 * 1024 * 1024
+                Dim iMaxFileSize = DirectCast(mData("MaxFileSize"), Long)
 
                 Dim mHashCacheItems As New Dictionary(Of String, KeyValuePair(Of Integer, Byte()))(StringComparison.InvariantCultureIgnoreCase)
 
@@ -1035,45 +1008,55 @@
                             End If
 
                             Dim mFileAInfo As New IO.FileInfo(sFileA)
-                            If (mFileAInfo.Length > MAX_FILE_SIZE) Then
+                            If (mFileAInfo.Length > iMaxFileSize) Then
                                 Continue While
                             End If
 
-                            Try
-                                Select Case (iHashingMethod)
-                                    Case ENUM_HASHING_METHOD.SKIA
-                                        SyncLock mSafeRegionLock
-                                            Using i = SkiaSharp.SKBitmap.Decode(sFileA)
-                                                If (i Is Nothing) Then
-                                                    Continue While
-                                                End If
+                            Select Case (iHashingMethod)
+                                Case ENUM_HASHING_METHOD.SKIA
+                                    SyncLock mSafeRegionLock
+                                        Dim mHasher As New ClassHasherSkia
+                                        If (Not mHasher.IsSupported(sFileA)) Then
+                                            Continue While
+                                        End If
+                                    End SyncLock
 
-                                                ' Success
-                                            End Using
-                                        End SyncLock
+                                Case ENUM_HASHING_METHOD.MAGICK
+                                    SyncLock mSafeRegionLock
+                                        Dim mHasher As New ClassHasherMagick
+                                        If (Not mHasher.IsSupported(sFileA)) Then
+                                            Continue While
+                                        End If
+                                    End SyncLock
 
-                                    Case ENUM_HASHING_METHOD.MAGICK
-                                        SyncLock mSafeRegionLock
-                                            Using mImage As New ImageMagick.MagickImage(sFileA)
-                                                ' Success
-                                            End Using
-                                        End SyncLock
+                                Case ENUM_HASHING_METHOD.GDI
+                                    SyncLock mSafeRegionLock
+                                        Dim mHasher As New ClassHasherGdi
+                                        If (Not mHasher.IsSupported(sFileA)) Then
+                                            Continue While
+                                        End If
+                                    End SyncLock
 
-                                    Case ENUM_HASHING_METHOD.GDI
-                                        SyncLock mSafeRegionLock
-                                            Using mImage As Image = Image.FromFile(sFileA)
-                                                ' Success
-                                            End Using
-                                        End SyncLock
+                                Case ENUM_HASHING_METHOD.SHA256
+                                        ' Always supported
 
-                                    Case Else
-                                        Continue While
-                                End Select
-                            Catch ex As Threading.ThreadAbortException
-                                Throw
-                            Catch ex As Exception
-                                Continue While
-                            End Try
+                                Case ENUM_HASHING_METHOD.VIDEO_GDI
+                                    SyncLock mSafeRegionLock
+                                        Dim mHasher As New ClassHasherVideoGdi
+                                        If (Not mHasher.IsSupported(sFileA)) Then
+                                            Continue While
+                                        End If
+
+                                        ' Try to get frames
+                                        'Dim mVideoLength As New TimeSpan
+                                        'If (Not mHasher.GetTotalVideoLength(sFileA, mVideoLength)) Then
+                                        '    Continue While
+                                        'End If
+                                    End SyncLock
+
+                                Case Else
+                                    Continue While
+                            End Select
 
                             Select Case (iHashingMethod)
                                 Case ENUM_HASHING_METHOD.SKIA
@@ -1092,6 +1075,25 @@
                                     SyncLock mSafeRegionLock
                                         Dim mHasher As New ClassHasherGdi
                                         m_HashCache(sFileA) = mHasher.GetHash(sFileA, CUInt(iThumbSize), m_HighQualityHashing)
+                                    End SyncLock
+
+                                Case ENUM_HASHING_METHOD.SHA256
+                                    SyncLock mSafeRegionLock
+                                        Dim mHasher As New ClassHasherSHA256
+                                        m_HashCache(sFileA) = mHasher.GetHash(sFileA, CUInt(iThumbSize), m_HighQualityHashing)
+                                    End SyncLock
+
+                                Case ENUM_HASHING_METHOD.VIDEO_GDI
+                                    ' Dont use ClassHasherVideoGdi.GetHash() here.
+                                    ' Possible dead-lock when aborting the thread when FFmpeg is hanging.
+                                    Dim mHasher As New ClassHasherVideoGdi
+                                    Dim sVideoImageFile As String = mHasher.ExtractVideoFrameToFile(sFileA)
+                                    If (sVideoImageFile Is Nothing) Then
+                                        Continue While
+                                    End If
+
+                                    SyncLock mSafeRegionLock
+                                        m_HashCache(sFileA) = mHasher.GetHashEx(sVideoImageFile, CUInt(iThumbSize), m_HighQualityHashing)
                                     End SyncLock
 
                                 Case Else
@@ -1161,6 +1163,18 @@
                                                 iAvgDiff = mHasher.GetSimilarity(iHashA, iHashB, iMaxThreshold)
                                             End SyncLock
 
+                                        Case ENUM_HASHING_METHOD.SHA256
+                                            SyncLock mSafeRegionLock
+                                                Dim mHasher As New ClassHasherSHA256
+                                                iAvgDiff = mHasher.GetSimilarity(iHashA, iHashB, iMaxThreshold)
+                                            End SyncLock
+
+                                        Case ENUM_HASHING_METHOD.VIDEO_GDI
+                                            SyncLock mSafeRegionLock
+                                                Dim mHasher As New ClassHasherVideoGdi
+                                                iAvgDiff = mHasher.GetSimilarity(iHashA, iHashB, iMaxThreshold)
+                                            End SyncLock
+
                                         Case Else
                                             Continue For
                                     End Select
@@ -1208,19 +1222,285 @@
             End Try
         End Sub
 
-        Interface IImageHasher(Of T)
+        Interface IImageHasher
+            Function IsSupported(sFile As String) As Boolean
+            Function GetImage(sFile As String) As Image
+
             Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte()
-            Function GetHash(mImage As T, iThumbSize As UInteger, bHighQuality As Boolean) As Byte()
             Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte()
 
             Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double
             Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double
         End Interface
 
-        Class ClassHasherSHA256
-            Implements IImageHasher(Of Object)
 
-            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of Object).GetHash
+        Class ClassHasherVideoGdi
+            Implements IImageHasher
+
+            Shared g_mChacedVideoImages As New Dictionary(Of String, String)(StringComparison.InvariantCultureIgnoreCase)
+            Shared g_mChacedVideoImagesLock As New Object
+
+            Private ReadOnly g_iTargetTime As Single = 0.5F
+            Private ReadOnly g_sFFmpegFile As String = IO.Path.Combine(Application.StartupPath, "third-party\ffmpeg.exe")
+            Private g_sSupportedFileTypes As String() = New String() {
+                        ".mp4", ".mov", ".3gp", ".3g2", ".f4v", ".ipod", ".psp", ' MPEG-4 / QuickTime / ISOMBFF
+                        ".mpg", ".mpeg", ".vob", ".dvd", ".svcd", ' MPEG-2 / MPEG-1
+                        ".flv", ".webm", ' Web / Streaming
+                        ".mkv", ".avi", ".wmv", ".asf"}
+
+            Public Function IsSupported(sFile As String) As Boolean Implements IImageHasher.IsSupported
+                Dim sFileType As String = IO.Path.GetExtension(sFile)
+
+                For i = 0 To g_sSupportedFileTypes.Length - 1
+                    If (String.Equals(sFileType, g_sSupportedFileTypes(i), StringComparison.InvariantCultureIgnoreCase)) Then
+                        Return True
+                    End If
+                Next
+
+                Return False
+            End Function
+
+            Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+                If (Not IsSupported(sFile)) Then
+                    Return Nothing
+                End If
+
+                SyncLock g_mChacedVideoImagesLock
+                    Dim sCachedImageFile As String = Nothing
+                    If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
+                        Return Image.FromFile(sCachedImageFile)
+                    End If
+                End SyncLock
+
+                Dim mTotalLength As New TimeSpan
+                If (Not GetTotalVideoLength(sFile, mTotalLength)) Then
+                    Return Nothing
+                End If
+
+                Dim sImageFile As String = ExtractVideoFrameToFile(sFile, TimeSpan.FromMilliseconds(mTotalLength.TotalMilliseconds * g_iTargetTime))
+                If (sImageFile Is Nothing) Then
+                    Return Nothing
+                End If
+
+                Return Image.FromFile(sImageFile)
+            End Function
+
+            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
+                If (Not IsSupported(sFile)) Then
+                    Return Nothing
+                End If
+
+                SyncLock g_mChacedVideoImagesLock
+                    Dim sCachedImageFile As String = Nothing
+                    If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
+                        Return GetHashEx(sCachedImageFile, iThumbSize, bHighQuality)
+                    End If
+                End SyncLock
+
+                Dim mTotalLength As New TimeSpan
+                If (Not GetTotalVideoLength(sFile, mTotalLength)) Then
+                    Return Nothing
+                End If
+
+                Dim sImageFile As String = ExtractVideoFrameToFile(sFile, TimeSpan.FromMilliseconds(mTotalLength.TotalMilliseconds * g_iTargetTime))
+                If (sImageFile Is Nothing) Then
+                    Return Nothing
+                End If
+
+                Return GetHashEx(sImageFile, iThumbSize, bHighQuality)
+            End Function
+
+            Public Function GetHashEx(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte()
+                Dim mHasher As New ClassHasherGdi
+                Return mHasher.GetHash(sFile, iThumbSize, bHighQuality)
+            End Function
+
+            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
+                Throw New ArgumentException("Operation not supported")
+            End Function
+
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher.GetSimilarity
+                Dim mHasher As New ClassHasherGdi
+                Return mHasher.GetSimilarity(iHashA, iHashB)
+            End Function
+
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher.GetSimilarity
+                Dim mHasher As New ClassHasherGdi
+                Return mHasher.GetSimilarity(iHashA, iHashB, iThreshold)
+            End Function
+
+            Public Function GetTotalVideoLength(sFile As String, ByRef mVideoLength As TimeSpan) As Boolean
+                Dim mNewVideoLength As New TimeSpan
+                Dim bNewVideoLengthSucess As Boolean = False
+
+                Using mProcess As New Process
+                    Dim sArguments As New List(Of String)
+                    sArguments.Add(String.Format("-i ""{0}""", sFile))
+                    sArguments.Add(String.Format("-map 0:v:0"))
+                    sArguments.Add(String.Format("-c copy"))
+                    sArguments.Add(String.Format("-f null -"))
+
+                    Try
+                        mProcess.StartInfo.FileName = g_sFFmpegFile
+                        mProcess.StartInfo.Arguments = String.Join(" ", sArguments)
+                        mProcess.StartInfo.WorkingDirectory = IO.Path.GetTempPath()
+
+                        mProcess.StartInfo.UseShellExecute = False
+                        mProcess.StartInfo.CreateNoWindow = True
+                        mProcess.StartInfo.RedirectStandardError = True
+
+                        mProcess.Start()
+
+                        Dim sOutput As String = mProcess.StandardError.ReadToEnd()
+
+                        'Fix newlines
+                        sOutput = String.Join(Environment.NewLine, sOutput.Split(New String() {vbCrLf, vbCr, vbLf}, StringSplitOptions.None))
+
+                        Dim mMatches = Regex.Matches(sOutput, "time=(?<H>[0-9]+):(?<M>[0-9]+):(?<S>[0-9]+)", RegexOptions.Multiline)
+
+                        If (mMatches.Count > 0) Then
+                            Dim mLastMatch = mMatches(mMatches.Count - 1)
+                            If (mLastMatch.Success) Then
+                                Dim sHour As String = mLastMatch.Groups("H").Value
+                                Dim sMinute As String = mLastMatch.Groups("M").Value
+                                Dim sSecond As String = mLastMatch.Groups("S").Value
+
+                                mNewVideoLength = New TimeSpan(CInt(sHour), CInt(sMinute), CInt(sSecond))
+                                bNewVideoLengthSucess = True
+                            End If
+                        End If
+
+                        'mProcess.WaitForExit dead-lock because BeginErrorReadLine()
+                        While (Not mProcess.HasExited)
+                            Threading.Thread.Sleep(10)
+                        End While
+
+                        If (mProcess.ExitCode <> 0) Then
+                            Return False
+                        End If
+                    Finally
+                        Try
+                            mProcess.Kill()
+                        Catch ex As Exception
+                        End Try
+                    End Try
+                End Using
+
+                mVideoLength = mNewVideoLength
+
+                Return bNewVideoLengthSucess
+            End Function
+
+            Public Function ExtractVideoFrameToFile(sFile As String) As String
+                If (Not IsSupported(sFile)) Then
+                    Return Nothing
+                End If
+
+                SyncLock g_mChacedVideoImagesLock
+                    Dim sCachedImageFile As String = Nothing
+                    If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
+                        Return sCachedImageFile
+                    End If
+                End SyncLock
+
+                Dim mTotalLength As New TimeSpan
+                If (Not GetTotalVideoLength(sFile, mTotalLength)) Then
+                    Return Nothing
+                End If
+
+                Dim sImageFile As String = ExtractVideoFrameToFile(sFile, TimeSpan.FromMilliseconds(mTotalLength.TotalMilliseconds * g_iTargetTime))
+                If (sImageFile Is Nothing) Then
+                    Return Nothing
+                End If
+
+                Return sImageFile
+            End Function
+
+            Public Function ExtractVideoFrameToFile(sFile As String, mTime As TimeSpan, Optional bUseCache As Boolean = True) As String
+                If (bUseCache) Then
+                    SyncLock g_mChacedVideoImagesLock
+                        Dim sCachedImageFile As String = Nothing
+                        If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
+                            Return sCachedImageFile
+                        End If
+                    End SyncLock
+                End If
+
+                Dim sImageFile As String = IO.Path.Combine(IO.Path.GetTempPath(), Guid.NewGuid.ToString & ".jpg")
+
+                Using mProcess As New Process
+                    Dim sArguments As New List(Of String)
+                    sArguments.Add(String.Format("-ss {0}:{1}:{2}", mTime.Hours + (mTime.Days * 24), mTime.Minutes.ToString("00"), mTime.Seconds.ToString("00")))
+                    sArguments.Add(String.Format("-i ""{0}""", sFile))
+                    sArguments.Add(String.Format("-frames:v 1"))
+                    sArguments.Add(String.Format("""{0}""", sImageFile))
+
+                    Try
+                        mProcess.StartInfo.FileName = g_sFFmpegFile
+                        mProcess.StartInfo.Arguments = String.Join(" ", sArguments)
+                        mProcess.StartInfo.WorkingDirectory = IO.Path.GetTempPath()
+
+                        mProcess.StartInfo.UseShellExecute = False
+                        mProcess.StartInfo.CreateNoWindow = True
+                        mProcess.StartInfo.RedirectStandardError = True
+
+                        mProcess.Start()
+
+                        Dim sOutput As String = mProcess.StandardError.ReadToEnd()
+
+                        'Fix newlines
+                        sOutput = String.Join(Environment.NewLine, sOutput.Split(New String() {vbCrLf, vbCr, vbLf}, StringSplitOptions.None))
+
+                        'mProcess.WaitForExit dead-lock because BeginErrorReadLine()
+                        While (Not mProcess.HasExited)
+                            Threading.Thread.Sleep(10)
+                        End While
+
+                        If (mProcess.ExitCode <> 0) Then
+                            Return Nothing
+                        End If
+                    Finally
+                        Try
+                            mProcess.Kill()
+                        Catch ex As Exception
+                        End Try
+                    End Try
+                End Using
+
+                If (Not IO.File.Exists(sImageFile)) Then
+                    Return Nothing
+                End If
+
+                SyncLock g_mChacedVideoImagesLock
+                    g_mChacedVideoImages(sFile) = sImageFile
+                End SyncLock
+
+                Return sImageFile
+            End Function
+
+            Public Function GetCachedTempFiles() As String()
+                Dim mFiles As New List(Of String)
+
+                For Each mItem In g_mChacedVideoImages
+                    mFiles.Add(mItem.Value)
+                Next
+
+                Return mFiles.ToArray
+            End Function
+        End Class
+
+        Class ClassHasherSHA256
+            Implements IImageHasher
+
+            Public Function IsSupported(sFile As String) As Boolean Implements IImageHasher.IsSupported
+                Return True
+            End Function
+
+            Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+                Return Image.FromFile(sFile)
+            End Function
+
+            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mStream As New IO.FileStream(sFile, IO.FileMode.Open, IO.FileAccess.Read)
                     Using mHash As New Security.Cryptography.SHA256Managed()
                         Return HashToBit(mHash.ComputeHash(mStream))
@@ -1228,11 +1508,7 @@
                 End Using
             End Function
 
-            Public Function GetHash(mImage As Object, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of Object).GetHash
-                Throw New ArgumentException("Operation not supported")
-            End Function
-
-            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of Object).GetHash
+            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mStream As New IO.MemoryStream(mImage)
                     Using mHash As New Security.Cryptography.SHA256Managed()
                         Return HashToBit(mHash.ComputeHash(mStream))
@@ -1240,11 +1516,11 @@
                 End Using
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher(Of Object).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, 1.0)
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher(Of Object).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, iThreshold)
             End Function
 
@@ -1284,29 +1560,52 @@
         End Class
 
         Class ClassHasherSkia
-            Implements IImageHasher(Of SkiaSharp.SKBitmap)
+            Implements IImageHasher
 
-            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of SkiaSharp.SKBitmap).GetHash
+            Public Function IsSupported(sFile As String) As Boolean Implements IImageHasher.IsSupported
+                Try
+                    Using mImage = SkiaSharp.SKBitmap.Decode(sFile)
+                        If (mImage Is Nothing) Then
+                            Return False
+                        End If
+
+                        Return True
+                    End Using
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                    Return False
+                End Try
+            End Function
+
+            Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+                Using mNewImage = SkiaSharp.SKBitmap.Decode(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Encode(mStream, SkiaSharp.SKEncodedImageFormat.Png, 100)
+                        mStream.Position = 0
+
+                        Return Image.FromStream(mStream)
+                    End Using
+                End Using
+            End Function
+
+            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mThumbImage = SkiaSharp.SKBitmap.Decode(sFile)
                     Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
                 End Using
             End Function
 
-            Public Function GetHash(mImage As SkiaSharp.SKBitmap, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of SkiaSharp.SKBitmap).GetHash
-                Return CalculateHashInternal(mImage, iThumbSize, bHighQuality)
-            End Function
-
-            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of SkiaSharp.SKBitmap).GetHash
+            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mThumbImage = SkiaSharp.SKBitmap.Decode(mImage)
                     Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
                 End Using
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher(Of SkiaSharp.SKBitmap).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, 1.0)
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher(Of SkiaSharp.SKBitmap).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, iThreshold)
             End Function
 
@@ -1432,31 +1731,48 @@
         End Class
 
         Class ClassHasherMagick
-            Implements IImageHasher(Of ImageMagick.MagickImage)
+            Implements IImageHasher
 
-            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of ImageMagick.MagickImage).GetHash
+            Public Function IsSupported(sFile As String) As Boolean Implements IImageHasher.IsSupported
+                Try
+                    Using mImage As New ImageMagick.MagickImage(sFile)
+                        Return True
+                    End Using
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                    Return False
+                End Try
+            End Function
+
+            Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+                Using mNewImage As New ImageMagick.MagickImage(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Write(mStream, ImageMagick.MagickFormat.Png)
+                        mStream.Position = 0
+
+                        Return Image.FromStream(mStream)
+                    End Using
+                End Using
+            End Function
+
+            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mThumbImage As New ImageMagick.MagickImage(sFile)
                     Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
                 End Using
             End Function
 
-            Public Function GetHash(mImage As ImageMagick.MagickImage, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of ImageMagick.MagickImage).GetHash
+            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mThumbImage As New ImageMagick.MagickImage(mImage)
                     Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
                 End Using
             End Function
 
-            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of ImageMagick.MagickImage).GetHash
-                Using mThumbImage As New ImageMagick.MagickImage(mImage)
-                    Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
-                End Using
-            End Function
-
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher(Of ImageMagick.MagickImage).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, 1.0)
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher(Of ImageMagick.MagickImage).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, iThreshold)
             End Function
 
@@ -1534,21 +1850,31 @@
         End Class
 
         Class ClassHasherGdi
-            Implements IImageHasher(Of Image)
+            Implements IImageHasher
 
-            Private Shared g_mDrawingLock As New Object
+            Public Function IsSupported(sFile As String) As Boolean Implements IImageHasher.IsSupported
+                Try
+                    Using mImage As Image = Image.FromFile(sFile)
+                        Return True
+                    End Using
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                    Return False
+                End Try
+            End Function
 
-            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of Image).GetHash
+            Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+                Return Image.FromFile(sFile)
+            End Function
+
+            Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mThumbImage As Image = Image.FromFile(sFile)
                     Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
                 End Using
             End Function
 
-            Public Function GetHash(mImage As Image, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of Image).GetHash
-                Return CalculateHashInternal(mImage, iThumbSize, bHighQuality)
-            End Function
-
-            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher(Of Image).GetHash
+            Public Function GetHash(mImage As Byte(), iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
                 Using mMemorySteam As New IO.MemoryStream(mImage)
                     Using mThumbImage As Image = Image.FromStream(mMemorySteam)
                         Return CalculateHashInternal(mThumbImage, iThumbSize, bHighQuality)
@@ -1556,11 +1882,11 @@
                 End Using
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher(Of Image).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte()) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, 1.0)
             End Function
 
-            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher(Of Image).GetSimilarity
+            Public Function GetSimilarity(iHashA As Byte(), iHashB As Byte(), iThreshold As Double) As Double Implements IImageHasher.GetSimilarity
                 Return GetSimilarityInternal(iHashA, iHashB, iThreshold)
             End Function
 
@@ -1597,16 +1923,16 @@
 
             Private Function CalculateHashInternal(mThumbImage As Image, iThumbSize As UInteger, bHighQuality As Boolean) As Byte()
                 Using mThumbBitmap As New Bitmap(CInt(iThumbSize), CInt(iThumbSize))
-                    Using mG As Graphics = Graphics.FromImage(mThumbBitmap)
-                        SyncLock g_mDrawingLock
+                    SyncLock g_mImageSyncLock
+                        Using mG As Graphics = Graphics.FromImage(mThumbBitmap)
                             If (bHighQuality) Then
                                 mG.InterpolationMode = Drawing.Drawing2D.InterpolationMode.HighQualityBicubic
                             Else
                                 mG.InterpolationMode = Drawing.Drawing2D.InterpolationMode.Bilinear
                             End If
                             mG.DrawImage(mThumbImage, 0, 0, iThumbSize, iThumbSize)
-                        End SyncLock
-                    End Using
+                        End Using
+                    End SyncLock
 
                     Dim iAvgBrightness As Double = GetAverageBrightness(mThumbBitmap)
 
@@ -2107,5 +2433,18 @@
             PictureBox_ImageBPreview.Image = Nothing
             PictureBox_ImageBPreview.Tag = Nothing
         End If
+
+        Dim mHasher As New ClassScanner.ClassHasherVideoGdi
+        For Each sFile In mHasher.GetCachedTempFiles()
+            Try
+                ' Just in case
+                If (Not sFile.StartsWith(IO.Path.GetTempPath, StringComparison.InvariantCultureIgnoreCase)) Then
+                    Continue For
+                End If
+
+                IO.File.Delete(sFile)
+            Catch ex As Exception
+            End Try
+        Next
     End Sub
 End Class

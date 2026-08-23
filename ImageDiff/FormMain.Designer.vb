@@ -64,13 +64,15 @@ Partial Class FormMain
         Me.TabControl1 = New System.Windows.Forms.TabControl()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.SplitContainer1 = New System.Windows.Forms.SplitContainer()
-        Me.ClassTreeViewColumns_Images = New ImageDiff.ClassTreeViewColumns()
         Me.SplitContainer2 = New System.Windows.Forms.SplitContainer()
         Me.GroupBox3 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageAPreview = New System.Windows.Forms.PictureBox()
         Me.GroupBox2 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
+        Me.NumericUpDown_FileMaxSize = New System.Windows.Forms.NumericUpDown()
+        Me.Label6 = New System.Windows.Forms.Label()
+        Me.ClassTreeViewColumns_Images = New ImageDiff.ClassTreeViewColumns()
         Me.ClassListViewEx_FailedFiles = New ImageDiff.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
         Me.GroupBox1.SuspendLayout()
@@ -93,6 +95,7 @@ Partial Class FormMain
         Me.GroupBox2.SuspendLayout()
         CType(Me.PictureBox_ImageBPreview, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.TabPage2.SuspendLayout()
+        CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
         '
         'Button_Select
@@ -110,6 +113,8 @@ Partial Class FormMain
         '
         Me.GroupBox1.Anchor = CType(((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left) _
             Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.GroupBox1.Controls.Add(Me.Label6)
+        Me.GroupBox1.Controls.Add(Me.NumericUpDown_FileMaxSize)
         Me.GroupBox1.Controls.Add(Me.LinkLabel_CacheClear)
         Me.GroupBox1.Controls.Add(Me.CheckBox_Caching)
         Me.GroupBox1.Controls.Add(Me.ComboBox_HashingQuality)
@@ -127,7 +132,7 @@ Partial Class FormMain
         Me.GroupBox1.Controls.Add(Me.Button_Select)
         Me.GroupBox1.Location = New System.Drawing.Point(12, 12)
         Me.GroupBox1.Name = "GroupBox1"
-        Me.GroupBox1.Size = New System.Drawing.Size(760, 132)
+        Me.GroupBox1.Size = New System.Drawing.Size(760, 152)
         Me.GroupBox1.TabIndex = 1
         Me.GroupBox1.TabStop = False
         Me.GroupBox1.Text = "Image directory and settings"
@@ -139,7 +144,7 @@ Partial Class FormMain
         Me.LinkLabel_CacheClear.AutoSize = True
         Me.LinkLabel_CacheClear.LinkBehavior = System.Windows.Forms.LinkBehavior.HoverUnderline
         Me.LinkLabel_CacheClear.LinkColor = System.Drawing.SystemColors.HotTrack
-        Me.LinkLabel_CacheClear.Location = New System.Drawing.Point(576, 105)
+        Me.LinkLabel_CacheClear.Location = New System.Drawing.Point(576, 131)
         Me.LinkLabel_CacheClear.Name = "LinkLabel_CacheClear"
         Me.LinkLabel_CacheClear.Size = New System.Drawing.Size(67, 13)
         Me.LinkLabel_CacheClear.TabIndex = 12
@@ -151,7 +156,7 @@ Partial Class FormMain
         '
         Me.CheckBox_Caching.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.CheckBox_Caching.AutoSize = True
-        Me.CheckBox_Caching.Location = New System.Drawing.Point(649, 104)
+        Me.CheckBox_Caching.Location = New System.Drawing.Point(649, 130)
         Me.CheckBox_Caching.Name = "CheckBox_Caching"
         Me.CheckBox_Caching.Size = New System.Drawing.Size(105, 17)
         Me.CheckBox_Caching.TabIndex = 11
@@ -394,10 +399,10 @@ Partial Class FormMain
             Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.TabControl1.Controls.Add(Me.TabPage1)
         Me.TabControl1.Controls.Add(Me.TabPage2)
-        Me.TabControl1.Location = New System.Drawing.Point(12, 150)
+        Me.TabControl1.Location = New System.Drawing.Point(12, 170)
         Me.TabControl1.Name = "TabControl1"
         Me.TabControl1.SelectedIndex = 0
-        Me.TabControl1.Size = New System.Drawing.Size(760, 486)
+        Me.TabControl1.Size = New System.Drawing.Size(760, 466)
         Me.TabControl1.TabIndex = 1
         '
         'TabPage1
@@ -405,7 +410,7 @@ Partial Class FormMain
         Me.TabPage1.Controls.Add(Me.SplitContainer1)
         Me.TabPage1.Location = New System.Drawing.Point(4, 22)
         Me.TabPage1.Name = "TabPage1"
-        Me.TabPage1.Size = New System.Drawing.Size(752, 460)
+        Me.TabPage1.Size = New System.Drawing.Size(752, 440)
         Me.TabPage1.TabIndex = 0
         Me.TabPage1.Text = "Image compare"
         Me.TabPage1.UseVisualStyleBackColor = True
@@ -423,20 +428,9 @@ Partial Class FormMain
         'SplitContainer1.Panel2
         '
         Me.SplitContainer1.Panel2.Controls.Add(Me.SplitContainer2)
-        Me.SplitContainer1.Size = New System.Drawing.Size(752, 460)
+        Me.SplitContainer1.Size = New System.Drawing.Size(752, 440)
         Me.SplitContainer1.SplitterDistance = 486
         Me.SplitContainer1.TabIndex = 4
-        '
-        'ClassTreeViewColumns_Images
-        '
-        Me.ClassTreeViewColumns_Images.AutoScroll = True
-        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
-        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 0)
-        Me.ClassTreeViewColumns_Images.m_GridView = True
-        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
-        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(486, 460)
-        Me.ClassTreeViewColumns_Images.TabIndex = 0
         '
         'SplitContainer2
         '
@@ -452,7 +446,7 @@ Partial Class FormMain
         'SplitContainer2.Panel2
         '
         Me.SplitContainer2.Panel2.Controls.Add(Me.GroupBox2)
-        Me.SplitContainer2.Size = New System.Drawing.Size(262, 460)
+        Me.SplitContainer2.Size = New System.Drawing.Size(262, 440)
         Me.SplitContainer2.SplitterDistance = 228
         Me.SplitContainer2.TabIndex = 4
         '
@@ -484,7 +478,7 @@ Partial Class FormMain
         Me.GroupBox2.Dock = System.Windows.Forms.DockStyle.Fill
         Me.GroupBox2.Location = New System.Drawing.Point(0, 0)
         Me.GroupBox2.Name = "GroupBox2"
-        Me.GroupBox2.Size = New System.Drawing.Size(262, 228)
+        Me.GroupBox2.Size = New System.Drawing.Size(262, 208)
         Me.GroupBox2.TabIndex = 4
         Me.GroupBox2.TabStop = False
         Me.GroupBox2.Text = "Parent Image"
@@ -495,7 +489,7 @@ Partial Class FormMain
         Me.PictureBox_ImageBPreview.Dock = System.Windows.Forms.DockStyle.Fill
         Me.PictureBox_ImageBPreview.Location = New System.Drawing.Point(3, 18)
         Me.PictureBox_ImageBPreview.Name = "PictureBox_ImageBPreview"
-        Me.PictureBox_ImageBPreview.Size = New System.Drawing.Size(256, 207)
+        Me.PictureBox_ImageBPreview.Size = New System.Drawing.Size(256, 187)
         Me.PictureBox_ImageBPreview.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
         Me.PictureBox_ImageBPreview.TabIndex = 0
         Me.PictureBox_ImageBPreview.TabStop = False
@@ -505,10 +499,45 @@ Partial Class FormMain
         Me.TabPage2.Controls.Add(Me.ClassListViewEx_FailedFiles)
         Me.TabPage2.Location = New System.Drawing.Point(4, 22)
         Me.TabPage2.Name = "TabPage2"
-        Me.TabPage2.Size = New System.Drawing.Size(752, 460)
+        Me.TabPage2.Size = New System.Drawing.Size(752, 440)
         Me.TabPage2.TabIndex = 1
         Me.TabPage2.Text = "Unsupported images"
         Me.TabPage2.UseVisualStyleBackColor = True
+        '
+        'NumericUpDown_FileMaxSize
+        '
+        Me.NumericUpDown_FileMaxSize.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.NumericUpDown_FileMaxSize.Increment = New Decimal(New Integer() {5, 0, 0, 0})
+        Me.NumericUpDown_FileMaxSize.Location = New System.Drawing.Point(626, 102)
+        Me.NumericUpDown_FileMaxSize.Maximum = New Decimal(New Integer() {999999, 0, 0, 0})
+        Me.NumericUpDown_FileMaxSize.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
+        Me.NumericUpDown_FileMaxSize.Name = "NumericUpDown_FileMaxSize"
+        Me.NumericUpDown_FileMaxSize.Size = New System.Drawing.Size(128, 22)
+        Me.NumericUpDown_FileMaxSize.TabIndex = 13
+        Me.ToolTip_Info.SetToolTip(Me.NumericUpDown_FileMaxSize, "Maximum file size." & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & "WARNING: Too large file sizes may cause ""Out of Memory"" err" &
+        "ors when loading images.")
+        Me.NumericUpDown_FileMaxSize.Value = New Decimal(New Integer() {100, 0, 0, 0})
+        '
+        'Label6
+        '
+        Me.Label6.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.Label6.AutoSize = True
+        Me.Label6.Location = New System.Drawing.Point(523, 105)
+        Me.Label6.Name = "Label6"
+        Me.Label6.Size = New System.Drawing.Size(97, 13)
+        Me.Label6.TabIndex = 14
+        Me.Label6.Text = "Max. file size (MB)"
+        '
+        'ClassTreeViewColumns_Images
+        '
+        Me.ClassTreeViewColumns_Images.AutoScroll = True
+        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
+        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 0)
+        Me.ClassTreeViewColumns_Images.m_GridView = True
+        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
+        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(486, 440)
+        Me.ClassTreeViewColumns_Images.TabIndex = 0
         '
         'ClassListViewEx_FailedFiles
         '
@@ -519,7 +548,7 @@ Partial Class FormMain
         Me.ClassListViewEx_FailedFiles.Location = New System.Drawing.Point(0, 0)
         Me.ClassListViewEx_FailedFiles.m_SetSortingColumn = True
         Me.ClassListViewEx_FailedFiles.Name = "ClassListViewEx_FailedFiles"
-        Me.ClassListViewEx_FailedFiles.Size = New System.Drawing.Size(752, 460)
+        Me.ClassListViewEx_FailedFiles.Size = New System.Drawing.Size(752, 440)
         Me.ClassListViewEx_FailedFiles.TabIndex = 0
         Me.ClassListViewEx_FailedFiles.UseCompatibleStateImageBehavior = False
         Me.ClassListViewEx_FailedFiles.View = System.Windows.Forms.View.Details
@@ -540,6 +569,7 @@ Partial Class FormMain
         Me.Controls.Add(Me.GroupBox1)
         Me.Font = New System.Drawing.Font("Segoe UI", 8.25!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.Icon = CType(resources.GetObject("$this.Icon"), System.Drawing.Icon)
+        Me.MinimumSize = New System.Drawing.Size(640, 480)
         Me.Name = "FormMain"
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
         Me.Text = "Image Difference"
@@ -565,6 +595,7 @@ Partial Class FormMain
         Me.GroupBox2.ResumeLayout(False)
         CType(Me.PictureBox_ImageBPreview, System.ComponentModel.ISupportInitialize).EndInit()
         Me.TabPage2.ResumeLayout(False)
+        CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
         Me.PerformLayout()
 
@@ -615,4 +646,6 @@ Partial Class FormMain
     Friend WithEvents ToolStripMenuItem1 As ToolStripMenuItem
     Friend WithEvents ToolStripComboBox_ShowDiffPreview As ToolStripComboBox
     Friend WithEvents ToolStripSeparator2 As ToolStripSeparator
+    Friend WithEvents Label6 As Label
+    Friend WithEvents NumericUpDown_FileMaxSize As NumericUpDown
 End Class
