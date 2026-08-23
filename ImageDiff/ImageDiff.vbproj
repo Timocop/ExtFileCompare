@@ -202,10 +202,18 @@
       <CustomToolNamespace>My</CustomToolNamespace>
       <LastGenOutput>Settings.Designer.vb</LastGenOutput>
     </None>
-    <None Include="third-party\LICENSE-FFMPEG.GPLv2" />
-    <None Include="third-party\LICENSE-FFMPEG.GPLv3" />
-    <None Include="third-party\LICENSE-FFMPEG.LGPLv2.1" />
-    <None Include="third-party\LICENSE-FFMPEG.LGPLv3" />
+    <None Include="third-party\LICENSE-FFMPEG.GPLv2">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="third-party\LICENSE-FFMPEG.GPLv3">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="third-party\LICENSE-FFMPEG.LGPLv2.1">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="third-party\LICENSE-FFMPEG.LGPLv3">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -219,6 +227,9 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="dsquery_151.ico" />
+    <None Include="third-party\ffmpeg.exe">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
   <Import Project="..\packages\Magick.NET-Q16-AnyCPU.14.16.0\build\netstandard20\Magick.NET-Q16-AnyCPU.targets" Condition="Exists('..\packages\Magick.NET-Q16-AnyCPU.14.16.0\build\netstandard20\Magick.NET-Q16-AnyCPU.targets')" />
