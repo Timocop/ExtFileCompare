@@ -203,21 +203,28 @@ Public Class FormMain
 
             If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
                 Dim mImageA As Image = Nothing
+                Try
+                    For Each mHasher In mHasersList
+                        Try
+                            If (mHasher.IsSupported(mFileNode.m_ImageInfo.sFile)) Then
+                                mImageA = mHasher.GetImage(mFileNode.m_ImageInfo.sFile)
 
-                For Each mHasher In mHasersList
-                    Try
-                        If (mHasher.IsSupported(mFileNode.m_ImageInfo.sFile)) Then
-                            mImageA = mHasher.GetImage(mFileNode.m_ImageInfo.sFile)
-
-                            If (mImageA IsNot Nothing) Then
-                                Exit For
+                                If (mImageA IsNot Nothing) Then
+                                    Exit For
+                                End If
                             End If
-                        End If
-                    Catch ex As Exception
-                    End Try
-                Next
+                        Catch ex As Exception
+                        End Try
+                    Next
 
-                SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
+                    SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
+                Finally
+                    If (mImageA IsNot Nothing) Then
+                        mImageA.Dispose()
+                        mImageA = Nothing
+                    End If
+                End Try
+
             Else
                 SetPreviewImage(PictureBox_ImageAPreview, Nothing, New STRUC_IMAGE_INFO(), New STRUC_IMAGE_INFO(), 0.0F)
             End If
@@ -231,20 +238,27 @@ Public Class FormMain
             If (IO.File.Exists(mParentFileNode.m_ImageInfo.sFile)) Then
                 Dim mImageB As Image = Nothing
 
-                For Each mHasher In mHasersList
-                    Try
-                        If (mHasher.IsSupported(mParentFileNode.m_ImageInfo.sFile)) Then
-                            mImageB = mHasher.GetImage(mParentFileNode.m_ImageInfo.sFile)
+                Try
+                    For Each mHasher In mHasersList
+                        Try
+                            If (mHasher.IsSupported(mParentFileNode.m_ImageInfo.sFile)) Then
+                                mImageB = mHasher.GetImage(mParentFileNode.m_ImageInfo.sFile)
 
-                            If (mImageB IsNot Nothing) Then
-                                Exit For
+                                If (mImageB IsNot Nothing) Then
+                                    Exit For
+                                End If
                             End If
-                        End If
-                    Catch ex As Exception
-                    End Try
-                Next
+                        Catch ex As Exception
+                        End Try
+                    Next
 
-                SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
+                    SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
+                Finally
+                    If (mImageB IsNot Nothing) Then
+                        mImageB.Dispose()
+                        mImageB = Nothing
+                    End If
+                End Try
             Else
                 SetPreviewImage(PictureBox_ImageBPreview, Nothing, New STRUC_IMAGE_INFO(), New STRUC_IMAGE_INFO(), 0.0F)
             End If
@@ -428,7 +442,7 @@ Public Class FormMain
                 End If
             End If
 
-            IO.File.Delete(mImageTreeNode.m_ImageInfo.sFile)
+            My.Computer.FileSystem.DeleteFile(mImageTreeNode.m_ImageInfo.sFile, FileIO.UIOption.OnlyErrorDialogs, FileIO.RecycleOption.SendToRecycleBin)
 
             'Remove all nodes using this file
             For i = 0 To mDuplicateNodes.Length - 1
@@ -480,18 +494,14 @@ Public Class FormMain
             Return
         End If
 
-        Using mStream As New IO.MemoryStream()
-            mImage.Save(mStream, Imaging.ImageFormat.Png)
-            mStream.Position = 0
+        ' Copy for preview
+        Dim mPreviewImage As Image = New Bitmap(mImage)
+        If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
+            DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
+        End If
 
-            Dim mPreviewImage As Image = Image.FromStream(mStream)
-            If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
-                DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
-            End If
-
-            mImageControl.Image = mPreviewImage
-            mImageControl.Tag = mMainImageInfo.sFile
-        End Using
+        mImageControl.Image = mPreviewImage
+        mImageControl.Tag = mMainImageInfo.sFile
     End Sub
 
     Private Sub DrawImageDifferenceFromHash(mImage As Image, iHashA As Byte(), iHashB As Byte(), iAlpha As Single)
@@ -1268,7 +1278,9 @@ Public Class FormMain
                 SyncLock g_mChacedVideoImagesLock
                     Dim sCachedImageFile As String = Nothing
                     If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
-                        Return Image.FromFile(sCachedImageFile)
+                        Using mImage = Image.FromFile(sCachedImageFile)
+                            Return New Bitmap(mImage)
+                        End Using
                     End If
                 End SyncLock
 
@@ -1282,7 +1294,9 @@ Public Class FormMain
                     Return Nothing
                 End If
 
-                Return Image.FromFile(sImageFile)
+                Using mImage = Image.FromFile(sImageFile)
+                    Return New Bitmap(mImage)
+                End Using
             End Function
 
             Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -1426,6 +1440,7 @@ Public Class FormMain
                     End SyncLock
                 End If
 
+                ' FFmpeg adds lossy comrpession to JPG. Maybe PNG is better? Should not really matter.
                 Dim sImageFile As String = IO.Path.Combine(IO.Path.GetTempPath(), Guid.NewGuid.ToString & ".jpg")
 
                 Using mProcess As New Process
@@ -1497,7 +1512,16 @@ Public Class FormMain
             End Function
 
             Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-                Return Image.FromFile(sFile)
+                Using mNewImage As Image = Image.FromFile(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Save(mStream, Imaging.ImageFormat.Png)
+                        mStream.Position = 0
+
+                        Using mImage As Image = Image.FromStream(mStream)
+                            Return New Bitmap(mImage)
+                        End Using
+                    End Using
+                End Using
             End Function
 
             Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -1751,7 +1775,9 @@ Public Class FormMain
                         mNewImage.Write(mStream, ImageMagick.MagickFormat.Png)
                         mStream.Position = 0
 
-                        Return Image.FromStream(mStream)
+                        Using mImage As Image = Image.FromStream(mStream)
+                            Return New Bitmap(mImage)
+                        End Using
                     End Using
                 End Using
             End Function
@@ -1865,7 +1891,16 @@ Public Class FormMain
             End Function
 
             Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-                Return Image.FromFile(sFile)
+                Using mNewImage As Image = Image.FromFile(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Save(mStream, Imaging.ImageFormat.Png)
+                        mStream.Position = 0
+
+                        Using mImage As Image = Image.FromStream(mStream)
+                            Return New Bitmap(mImage)
+                        End Using
+                    End Using
+                End Using
             End Function
 
             Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
