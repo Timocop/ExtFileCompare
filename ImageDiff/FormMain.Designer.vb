@@ -69,13 +69,13 @@ Partial Class FormMain
         Me.TabControl1 = New System.Windows.Forms.TabControl()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.SplitContainer1 = New System.Windows.Forms.SplitContainer()
+        Me.ClassTreeViewColumns_Images = New ImageDiff.ClassTreeViewColumns()
         Me.SplitContainer2 = New System.Windows.Forms.SplitContainer()
         Me.GroupBox3 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageAPreview = New System.Windows.Forms.PictureBox()
         Me.GroupBox2 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
-        Me.ClassTreeViewColumns_Images = New ImageDiff.ClassTreeViewColumns()
         Me.ClassListViewEx_FailedFiles = New ImageDiff.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
         Me.GroupBox1.SuspendLayout()
@@ -320,7 +320,7 @@ Partial Class FormMain
         '
         Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
         Me.ContextMenuStrip_Images.Name = "ContextMenuStrip_Images"
-        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 175)
+        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 153)
         '
         'ToolStripMenuItem_Open
         '
@@ -358,7 +358,7 @@ Partial Class FormMain
         'ToolStripMenuItem_CalcImageScore
         '
         Me.ToolStripMenuItem_CalcImageScore.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.SelectedOnlyToolStripMenuItem, Me.SelectedParentNodesToolStripMenuItem})
-        Me.ToolStripMenuItem_CalcImageScore.Image = Global.ImageDiff.My.Resources.Resources.imageres_5335_16x16_32
+        Me.ToolStripMenuItem_CalcImageScore.Image = CType(resources.GetObject("ToolStripMenuItem_CalcImageScore.Image"), System.Drawing.Image)
         Me.ToolStripMenuItem_CalcImageScore.Name = "ToolStripMenuItem_CalcImageScore"
         Me.ToolStripMenuItem_CalcImageScore.Size = New System.Drawing.Size(229, 22)
         Me.ToolStripMenuItem_CalcImageScore.Text = "Calculate image quality score"
@@ -366,7 +366,7 @@ Partial Class FormMain
         'SelectedOnlyToolStripMenuItem
         '
         Me.SelectedOnlyToolStripMenuItem.Name = "SelectedOnlyToolStripMenuItem"
-        Me.SelectedOnlyToolStripMenuItem.Size = New System.Drawing.Size(201, 22)
+        Me.SelectedOnlyToolStripMenuItem.Size = New System.Drawing.Size(234, 22)
         Me.SelectedOnlyToolStripMenuItem.Text = "Selected node only"
         '
         'SelectedParentNodesToolStripMenuItem
@@ -479,6 +479,17 @@ Partial Class FormMain
         Me.SplitContainer1.SplitterDistance = 486
         Me.SplitContainer1.TabIndex = 4
         '
+        'ClassTreeViewColumns_Images
+        '
+        Me.ClassTreeViewColumns_Images.AutoScroll = True
+        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
+        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 0)
+        Me.ClassTreeViewColumns_Images.m_GridView = True
+        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
+        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(486, 440)
+        Me.ClassTreeViewColumns_Images.TabIndex = 0
+        '
         'SplitContainer2
         '
         Me.SplitContainer2.Dock = System.Windows.Forms.DockStyle.Fill
@@ -552,17 +563,6 @@ Partial Class FormMain
         Me.TabPage2.TabIndex = 1
         Me.TabPage2.Text = "Unsupported images"
         Me.TabPage2.UseVisualStyleBackColor = True
-        '
-        'ClassTreeViewColumns_Images
-        '
-        Me.ClassTreeViewColumns_Images.AutoScroll = True
-        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
-        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 0)
-        Me.ClassTreeViewColumns_Images.m_GridView = True
-        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
-        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(486, 440)
-        Me.ClassTreeViewColumns_Images.TabIndex = 0
         '
         'ClassListViewEx_FailedFiles
         '

@@ -340,6 +340,11 @@ Public Class FormMain
                     End If
                 End Using
 
+                If (iHashingMethod = ENUM_HASHING_METHOD.SHA256) Then
+                    iThumbSize = CInt(Math.Sqrt(256))
+                    iMaxImageDiff = 100
+                End If
+
                 g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching, iMaxFileSize)
                 g_ClassScanner.Start()
             Else
@@ -2718,5 +2723,4 @@ Public Class FormMain
             End Try
         Next
     End Sub
-
 End Class

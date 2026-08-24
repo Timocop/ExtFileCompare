@@ -120,9 +120,6 @@
   <metadata name="ToolTip_Info.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>332, 18</value>
   </metadata>
-  <metadata name="ToolTip_Info.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
-    <value>332, 18</value>
-  </metadata>
   <data name="ComboBox_HashingMethod.ToolTip" xml:space="preserve">
     <value>GDI - Slow, basic range of formats, bad multi-threading
 Magick - Slow, wide range of formats, good multi-threading
@@ -148,6 +145,16 @@ Skia is recommended.</value>
         TMp4XvvMTaxPXcPaRBFWv+VD25DKNjgHDbuGeawYZuoqlvTXQY/wQYnTVkkwpomWI/PG9ky/6WM2Fr7k
         wNyfB01NCj694qG3JgN6CWv2m+jEaSRMiTOE0WhE30WH9o43HDyse51ynqo7UDJWmyzsr9qvE/CTsyvv
         pu2Lju2gpKS/2Dux0/fkKD8AAAAASUVORK5CYII=
+</value>
+  </data>
+  <data name="ToolStripMenuItem_CalcImageScore.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
+        YQUAAAEPSURBVDhPrZHdToNAEEb3Nbzx9YwXJj4ILb8lxFZpAgWXsvHKC3mneinL7rJjd6CNqe2ixi85
+        IZnMdwYCOQ1jDBiroa5rqKoKKH2GoiiQpmlgXLscIziXPM/xOSkxl0201qB7DX3fI+t1Cg/LJSRJYhds
+        t9VRYIpqZPe+Q+I4tgsopSg4XFZKHTGJosguKMsSF7EkJSINosP5pKDYbHBRSgVCChD7YmfoOM6DILAL
+        sizDRSnEUMRyB5wPAs/z7II0fcJFc5HzFmlbwwfOZ/OZXfC4WuHipTiOYxcc/vViEUMYhuD7PriuC/P9
+        ZVOeFPw5V7cV/JaxOuT67gVuXuEb92/jx5/k/wVfX+2nEELIJ1OP58DaYafWAAAAAElFTkSuQmCC
 </value>
   </data>
   <data name="ToolStripMenuItem_Remove.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
