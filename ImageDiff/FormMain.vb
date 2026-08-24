@@ -5,6 +5,8 @@ Public Class FormMain
 
     Private g_ClassScanner As ClassScanner
 
+    Private g_mImageQualityThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
+
     Private g_bIgnoreSelection As Boolean = False
     Private Shared g_mImageSyncLock As New Object
 
@@ -110,6 +112,7 @@ Public Class FormMain
         ClassTreeViewColumns_Images.m_Columns.Add("File", 250)
         ClassTreeViewColumns_Images.m_Columns.Add("Similarity", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Size", 75)
+        ClassTreeViewColumns_Images.m_Columns.Add("Quality Score", 100)
 
         ClassTreeViewColumns_Images.m_TreeView.ContextMenuStrip = ContextMenuStrip_Images
 
@@ -454,6 +457,135 @@ Public Class FormMain
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
+    End Sub
+
+    Private Sub SelectedOnlyToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedOnlyToolStripMenuItem.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        RunImageQuality(mImageTreeNode)
+    End Sub
+
+    Private Sub SelectedParentNodesToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedParentNodesToolStripMenuItem.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        Dim mRootNode = ClassHelpers.ClassTreeNodes.GetRootNode(mImageTreeNode)
+        If (mRootNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mNodeList As New List(Of TreeNode)
+        ClassHelpers.ClassTreeNodes.GetNodeChildren(mRootNode, mNodeList)
+        For Each mNode As ClassImageTreeNode In mNodeList
+            RunImageQuality(mNode)
+        Next
+    End Sub
+
+    Private Sub RunImageQuality(mImageNode As ClassImageTreeNode)
+        Dim sFile As String = mImageNode.m_ImageInfo.sFile
+        Dim mSafeRegionLock As New Object
+
+        Dim mThread As New Threading.Thread(
+            Sub()
+                Try
+                    Me.BeginInvoke(Sub()
+                                       Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                       sColumnText(3) = "Calculating..."
+
+                                       mImageNode.Tag = sColumnText
+
+                                       If (mImageNode.TreeView IsNot Nothing) Then
+                                           mImageNode.TreeView.Invalidate()
+                                       End If
+                                   End Sub)
+
+                    Dim mHasersList As New List(Of ClassScanner.IImageHasher)
+                    mHasersList.Add(New ClassScanner.ClassHasherVideoGdi) ' Do first. Simple format type checking, fastest.
+                    mHasersList.Add(New ClassScanner.ClassHasherGdi)
+                    mHasersList.Add(New ClassScanner.ClassHasherSkia)
+                    mHasersList.Add(New ClassScanner.ClassHasherMagick)
+
+                    Dim mImage As Image = Nothing
+                    Try
+                        For Each mHasher In mHasersList
+                            Try
+                                SyncLock mSafeRegionLock
+                                    If (mHasher.IsSupported(mImageNode.m_ImageInfo.sFile)) Then
+                                        mImage = mHasher.GetImage(mImageNode.m_ImageInfo.sFile)
+
+                                        If (mImage IsNot Nothing) Then
+                                            Exit For
+                                        End If
+                                    End If
+                                End SyncLock
+                            Catch ex As Exception
+                            End Try
+                        Next
+
+                        If (mImage Is Nothing) Then
+                            Return
+                        End If
+
+                        Dim iImageScore As Double = ClassHelpers.ClassImage.CalculateImageQualityScore(New Bitmap(mImage))
+
+                        Me.BeginInvoke(Sub()
+                                           Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                           sColumnText(3) = CStr(CInt(iImageScore))
+
+                                           mImageNode.Tag = sColumnText
+
+                                           If (mImageNode.TreeView IsNot Nothing) Then
+                                               mImageNode.TreeView.Invalidate()
+                                           End If
+                                       End Sub)
+                    Finally
+                        If (mImage IsNot Nothing) Then
+                            mImage.Dispose()
+                            mImage = Nothing
+                        End If
+                    End Try
+
+                    SyncLock mSafeRegionLock
+
+                    End SyncLock
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                End Try
+            End Sub)
+        mThread.IsBackground = True
+        mThread.Start()
+
+        ' Cleanup
+        For i = g_mImageQualityThreads.Count - 1 To 0 Step -1
+            If (g_mImageQualityThreads(i).Value.IsAlive) Then
+                Continue For
+            End If
+
+            g_mImageQualityThreads.RemoveAt(i)
+        Next
+
+        ' Add to list
+        g_mImageQualityThreads.Add(New KeyValuePair(Of Object, Threading.Thread)(mSafeRegionLock, mThread))
     End Sub
 
     Private Sub ToolStripComboBox_ShowDiffPreview_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ToolStripComboBox_ShowDiffPreview.SelectedIndexChanged
@@ -897,7 +1029,8 @@ Public Class FormMain
                     mRootTreeNode.Tag = New String() {
                                                         mRootFileItem.sFile,
                                                         String.Format("{0} %", CStr(Math.Floor(mRootFileItem.iDifference * 100))),
-                                                        ClassHelpers.ClassFormating.FormatBytes(mRootFileItem.iFileSize)}
+                                                        ClassHelpers.ClassFormating.FormatBytes(mRootFileItem.iFileSize),
+                                                        ""}
                     mRootTreeNode.m_ImageInfo = mRootFileItem
 
 
@@ -909,7 +1042,8 @@ Public Class FormMain
                         mSubTreeNode.Tag = New String() {
                                                         mSubFileItem.sFile,
                                                         String.Format("{0} %", CStr(Math.Floor(mSubFileItem.iDifference * 100))),
-                                                        ClassHelpers.ClassFormating.FormatBytes(mSubFileItem.iFileSize)}
+                                                        ClassHelpers.ClassFormating.FormatBytes(mSubFileItem.iFileSize),
+                                                        ""}
                         mSubTreeNode.m_ImageInfo = mSubFileItem
 
                         mRootTreeNode.Nodes.Add(mSubTreeNode)
@@ -1441,7 +1575,7 @@ Public Class FormMain
                 End If
 
                 ' FFmpeg adds lossy comrpession to JPG. Maybe PNG is better? Should not really matter.
-                Dim sImageFile As String = IO.Path.Combine(IO.Path.GetTempPath(), Guid.NewGuid.ToString & ".jpg")
+                Dim sImageFile As String = IO.Path.Combine(IO.Path.GetTempPath(), Guid.NewGuid.ToString & ".bmp")
 
                 Using mProcess As New Process
                     Dim sArguments As New List(Of String)
@@ -1514,7 +1648,7 @@ Public Class FormMain
             Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
                 Using mNewImage As Image = Image.FromFile(sFile)
                     Using mStream As New IO.MemoryStream()
-                        mNewImage.Save(mStream, Imaging.ImageFormat.Png)
+                        mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
                         mStream.Position = 0
 
                         Using mImage As Image = Image.FromStream(mStream)
@@ -1605,10 +1739,12 @@ Public Class FormMain
             Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
                 Using mNewImage = SkiaSharp.SKBitmap.Decode(sFile)
                     Using mStream As New IO.MemoryStream()
-                        mNewImage.Encode(mStream, SkiaSharp.SKEncodedImageFormat.Png, 100)
+                        mNewImage.Encode(mStream, SkiaSharp.SKEncodedImageFormat.Bmp, 100)
                         mStream.Position = 0
 
-                        Return Image.FromStream(mStream)
+                        Using mImage As Image = Image.FromStream(mStream)
+                            Return New Bitmap(mImage)
+                        End Using
                     End Using
                 End Using
             End Function
@@ -1772,7 +1908,7 @@ Public Class FormMain
             Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
                 Using mNewImage As New ImageMagick.MagickImage(sFile)
                     Using mStream As New IO.MemoryStream()
-                        mNewImage.Write(mStream, ImageMagick.MagickFormat.Png)
+                        mNewImage.Write(mStream, ImageMagick.MagickFormat.Bmp)
                         mStream.Position = 0
 
                         Using mImage As Image = Image.FromStream(mStream)
@@ -1893,7 +2029,7 @@ Public Class FormMain
             Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
                 Using mNewImage As Image = Image.FromFile(sFile)
                     Using mStream As New IO.MemoryStream()
-                        mNewImage.Save(mStream, Imaging.ImageFormat.Png)
+                        mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
                         mStream.Position = 0
 
                         Using mImage As Image = Image.FromStream(mStream)
@@ -2276,6 +2412,96 @@ Public Class FormMain
     End Class
 
     Class ClassHelpers
+        Class ClassImage
+            Public Shared Function CalculateImageQualityScore(mImage As Bitmap) As Double
+                Dim sharpness As Double = CalculateEdgeSharpness(mImage)
+                Dim blockiness As Double = CalculateBlockiness(mImage)
+                Dim variance As Double = CalculateColorVariance(mImage)
+
+                ' Sharpness and variance should be HIGH, blockiness should be LOW
+                Dim qualityScore As Double = (sharpness * 0.5) + (variance * 0.3) - (blockiness * 0.2)
+                Return qualityScore
+            End Function
+
+            Public Shared Function CalculateEdgeSharpness(mImage As Bitmap) As Double
+                Dim iTotalEdgeStength As Double = 0
+                Dim iPixelCount As Integer = 0
+
+                For iX = 1 To mImage.Width - 2
+                    For iY = 1 To mImage.Height - 2
+                        Dim mColor As Color = mImage.GetPixel(iX, iY)
+
+                        Dim mPixUp As Color = mImage.GetPixel(iX, iY - 1)
+                        Dim mPixDown As Color = mImage.GetPixel(iX, iY + 1)
+                        Dim mPixLeft As Color = mImage.GetPixel(iX - 1, iY)
+                        Dim mPixRight As Color = mImage.GetPixel(iX + 1, iY)
+
+                        Dim iGradX As Integer = Math.Abs(mColor.R - mPixLeft.R) + Math.Abs(mColor.R - mPixRight.R)
+                        Dim iGradY As Integer = Math.Abs(mColor.R - mPixUp.R) + Math.Abs(mColor.R - mPixDown.R)
+                        Dim iEdgeStrength As Double = Math.Sqrt(iGradX ^ 2 + iGradY ^ 2)
+
+                        iTotalEdgeStength += iEdgeStrength
+                        iPixelCount += 1
+                    Next
+                Next
+
+                Return (iTotalEdgeStength / iPixelCount)
+            End Function
+
+            Public Shared Function CalculateBlockiness(mImage As Bitmap) As Double
+                Dim iBlockScore As Double = 0
+                Dim iSampleCount As Integer = 0
+
+                For iX = 0 To mImage.Width - 9 Step 8
+                    For iY = 0 To mImage.Height - 9 Step 8
+                        Dim iHorEdge As Integer = Math.Abs(mImage.GetPixel(iX + 7, iY).R - mImage.GetPixel(iX + 8, iY).R)
+                        Dim iVerEdge As Integer = Math.Abs(mImage.GetPixel(iX, iY + 7).R - mImage.GetPixel(iX, iY + 8).R)
+
+                        iBlockScore += (iHorEdge + iVerEdge)
+                        iSampleCount += 1
+                    Next
+                Next
+
+                Return (iBlockScore / iSampleCount)
+            End Function
+
+            Public Shared Function CalculateColorVariance(mImage As Bitmap) As Double
+                Dim iTotalVariance As Double = 0
+                Dim iAverageRed As Double = 0
+                Dim iAverageGreen As Double = 0
+                Dim iAverageBlue As Double = 0
+                Dim iTotalPixelCount As Integer = (mImage.Width * mImage.Height)
+
+                For iX = 0 To mImage.Width - 1
+                    For iY = 0 To mImage.Height - 1
+                        Dim mColor As Color = mImage.GetPixel(iX, iY)
+
+                        iAverageRed += mColor.R
+                        iAverageGreen += mColor.G
+                        iAverageBlue += mColor.B
+                    Next
+                Next
+
+                iAverageRed /= iTotalPixelCount
+                iAverageGreen /= iTotalPixelCount
+                iAverageBlue /= iTotalPixelCount
+
+                For iX = 0 To mImage.Width - 1
+                    For iY = 0 To mImage.Height - 1
+                        Dim mColor As Color = mImage.GetPixel(iX, iY)
+
+                        iTotalVariance +=
+                            (mColor.R - iAverageRed) ^ 2 +
+                            (mColor.G - iAverageGreen) ^ 2 +
+                            (mColor.B - iAverageBlue) ^ 2
+                    Next
+                Next
+
+                Return (iTotalVariance / iTotalPixelCount)
+            End Function
+
+        End Class
+
         Class ClassFormating
             Public Shared Function FormatBytes(lBytes As Double) As String
                 Try
@@ -2374,7 +2600,7 @@ Public Class FormMain
                 Next
             End Sub
 
-            Private Shared Function GetRootNode(mNode As TreeNode) As TreeNode
+            Public Shared Function GetRootNode(mNode As TreeNode) As TreeNode
                 If (mNode Is Nothing) Then
                     Return Nothing
                 End If
@@ -2388,7 +2614,7 @@ Public Class FormMain
                 Return mCurrentNode
             End Function
 
-            Private Shared Function IsAncestorOf(mAncestor As TreeNode, mDescendant As TreeNode) As Boolean
+            Public Shared Function IsAncestorOf(mAncestor As TreeNode, mDescendant As TreeNode) As Boolean
                 Dim mCurrentNode As TreeNode = mDescendant.Parent
 
                 While (mCurrentNode IsNot Nothing)
@@ -2402,7 +2628,7 @@ Public Class FormMain
                 Return False
             End Function
 
-            Private Shared Sub FindNodesByName(mRootNode As TreeNode, sName As String, mFoundNodes As List(Of TreeNode))
+            Public Shared Sub FindNodesByName(mRootNode As TreeNode, sName As String, mFoundNodes As List(Of TreeNode))
                 If (mRootNode Is Nothing) Then
                     Return
                 End If
@@ -2413,6 +2639,18 @@ Public Class FormMain
 
                 For Each mNode As TreeNode In mRootNode.Nodes
                     FindNodesByName(mNode, sName, mFoundNodes)
+                Next
+            End Sub
+
+            Public Shared Sub GetNodeChildren(mCurrentNode As TreeNode, mFoundNodes As List(Of TreeNode))
+                If (mCurrentNode Is Nothing) Then
+                    Return
+                End If
+
+                mFoundNodes.Add(mCurrentNode)
+
+                For Each mNode As TreeNode In mCurrentNode.Nodes
+                    GetNodeChildren(mNode, mFoundNodes)
                 Next
             End Sub
 
@@ -2449,6 +2687,15 @@ Public Class FormMain
         RemoveHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
         RemoveHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
 
+        For Each mThread In g_mImageQualityThreads
+            SyncLock mThread.Key
+                mThread.Value.Abort()
+            End SyncLock
+        Next
+        For Each mThread In g_mImageQualityThreads
+            mThread.Value.Join()
+        Next
+
         If (g_ClassScanner IsNot Nothing) Then
             g_ClassScanner.Abort()
             g_ClassScanner.Join()
@@ -2482,4 +2729,5 @@ Public Class FormMain
             End Try
         Next
     End Sub
+
 End Class

@@ -30,6 +30,8 @@ Partial Class FormMain
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(FormMain))
         Me.Button_Select = New System.Windows.Forms.Button()
         Me.GroupBox1 = New System.Windows.Forms.GroupBox()
+        Me.Label6 = New System.Windows.Forms.Label()
+        Me.NumericUpDown_FileMaxSize = New System.Windows.Forms.NumericUpDown()
         Me.LinkLabel_CacheClear = New System.Windows.Forms.LinkLabel()
         Me.CheckBox_Caching = New System.Windows.Forms.CheckBox()
         Me.ComboBox_HashingQuality = New System.Windows.Forms.ComboBox()
@@ -50,6 +52,9 @@ Partial Class FormMain
         Me.ToolStripSeparator1 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem1 = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripComboBox_ShowDiffPreview = New System.Windows.Forms.ToolStripComboBox()
+        Me.ToolStripMenuItem_CalcImageScore = New System.Windows.Forms.ToolStripMenuItem()
+        Me.SelectedOnlyToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem()
+        Me.SelectedParentNodesToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripSeparator2 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_Remove = New System.Windows.Forms.ToolStripMenuItem()
         Me.StatusStrip1 = New System.Windows.Forms.StatusStrip()
@@ -70,12 +75,11 @@ Partial Class FormMain
         Me.GroupBox2 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
-        Me.NumericUpDown_FileMaxSize = New System.Windows.Forms.NumericUpDown()
-        Me.Label6 = New System.Windows.Forms.Label()
         Me.ClassTreeViewColumns_Images = New ImageDiff.ClassTreeViewColumns()
         Me.ClassListViewEx_FailedFiles = New ImageDiff.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
         Me.GroupBox1.SuspendLayout()
+        CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.NumericUpDown_Threads, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.NumericUpDown_MaxImageDiff, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.ContextMenuStrip_Images.SuspendLayout()
@@ -95,7 +99,6 @@ Partial Class FormMain
         Me.GroupBox2.SuspendLayout()
         CType(Me.PictureBox_ImageBPreview, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.TabPage2.SuspendLayout()
-        CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
         '
         'Button_Select
@@ -136,6 +139,30 @@ Partial Class FormMain
         Me.GroupBox1.TabIndex = 1
         Me.GroupBox1.TabStop = False
         Me.GroupBox1.Text = "Image directory and settings"
+        '
+        'Label6
+        '
+        Me.Label6.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.Label6.AutoSize = True
+        Me.Label6.Location = New System.Drawing.Point(523, 105)
+        Me.Label6.Name = "Label6"
+        Me.Label6.Size = New System.Drawing.Size(97, 13)
+        Me.Label6.TabIndex = 14
+        Me.Label6.Text = "Max. file size (MB)"
+        '
+        'NumericUpDown_FileMaxSize
+        '
+        Me.NumericUpDown_FileMaxSize.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.NumericUpDown_FileMaxSize.Increment = New Decimal(New Integer() {5, 0, 0, 0})
+        Me.NumericUpDown_FileMaxSize.Location = New System.Drawing.Point(626, 102)
+        Me.NumericUpDown_FileMaxSize.Maximum = New Decimal(New Integer() {999999, 0, 0, 0})
+        Me.NumericUpDown_FileMaxSize.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
+        Me.NumericUpDown_FileMaxSize.Name = "NumericUpDown_FileMaxSize"
+        Me.NumericUpDown_FileMaxSize.Size = New System.Drawing.Size(128, 22)
+        Me.NumericUpDown_FileMaxSize.TabIndex = 13
+        Me.ToolTip_Info.SetToolTip(Me.NumericUpDown_FileMaxSize, "Maximum file size." & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & "WARNING: Too large file sizes may cause ""Out of Memory"" err" &
+        "ors when loading images.")
+        Me.NumericUpDown_FileMaxSize.Value = New Decimal(New Integer() {100, 0, 0, 0})
         '
         'LinkLabel_CacheClear
         '
@@ -291,33 +318,33 @@ Partial Class FormMain
         '
         'ContextMenuStrip_Images
         '
-        Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
+        Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
         Me.ContextMenuStrip_Images.Name = "ContextMenuStrip_Images"
-        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(220, 131)
+        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 175)
         '
         'ToolStripMenuItem_Open
         '
         Me.ToolStripMenuItem_Open.Image = CType(resources.GetObject("ToolStripMenuItem_Open.Image"), System.Drawing.Image)
         Me.ToolStripMenuItem_Open.Name = "ToolStripMenuItem_Open"
-        Me.ToolStripMenuItem_Open.Size = New System.Drawing.Size(219, 22)
+        Me.ToolStripMenuItem_Open.Size = New System.Drawing.Size(229, 22)
         Me.ToolStripMenuItem_Open.Text = "Open"
         '
         'ToolStripMenuItem_OpenExplorer
         '
         Me.ToolStripMenuItem_OpenExplorer.Name = "ToolStripMenuItem_OpenExplorer"
-        Me.ToolStripMenuItem_OpenExplorer.Size = New System.Drawing.Size(219, 22)
+        Me.ToolStripMenuItem_OpenExplorer.Size = New System.Drawing.Size(229, 22)
         Me.ToolStripMenuItem_OpenExplorer.Text = "Open in explorer"
         '
         'ToolStripSeparator1
         '
         Me.ToolStripSeparator1.Name = "ToolStripSeparator1"
-        Me.ToolStripSeparator1.Size = New System.Drawing.Size(216, 6)
+        Me.ToolStripSeparator1.Size = New System.Drawing.Size(226, 6)
         '
         'ToolStripMenuItem1
         '
         Me.ToolStripMenuItem1.Enabled = False
         Me.ToolStripMenuItem1.Name = "ToolStripMenuItem1"
-        Me.ToolStripMenuItem1.Size = New System.Drawing.Size(219, 22)
+        Me.ToolStripMenuItem1.Size = New System.Drawing.Size(229, 22)
         Me.ToolStripMenuItem1.Text = "Show difference in preview:"
         '
         'ToolStripComboBox_ShowDiffPreview
@@ -328,16 +355,36 @@ Partial Class FormMain
         Me.ToolStripComboBox_ShowDiffPreview.Name = "ToolStripComboBox_ShowDiffPreview"
         Me.ToolStripComboBox_ShowDiffPreview.Size = New System.Drawing.Size(121, 23)
         '
+        'ToolStripMenuItem_CalcImageScore
+        '
+        Me.ToolStripMenuItem_CalcImageScore.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.SelectedOnlyToolStripMenuItem, Me.SelectedParentNodesToolStripMenuItem})
+        Me.ToolStripMenuItem_CalcImageScore.Image = Global.ImageDiff.My.Resources.Resources.imageres_5335_16x16_32
+        Me.ToolStripMenuItem_CalcImageScore.Name = "ToolStripMenuItem_CalcImageScore"
+        Me.ToolStripMenuItem_CalcImageScore.Size = New System.Drawing.Size(229, 22)
+        Me.ToolStripMenuItem_CalcImageScore.Text = "Calculate image quality score"
+        '
+        'SelectedOnlyToolStripMenuItem
+        '
+        Me.SelectedOnlyToolStripMenuItem.Name = "SelectedOnlyToolStripMenuItem"
+        Me.SelectedOnlyToolStripMenuItem.Size = New System.Drawing.Size(201, 22)
+        Me.SelectedOnlyToolStripMenuItem.Text = "Selected node only"
+        '
+        'SelectedParentNodesToolStripMenuItem
+        '
+        Me.SelectedParentNodesToolStripMenuItem.Name = "SelectedParentNodesToolStripMenuItem"
+        Me.SelectedParentNodesToolStripMenuItem.Size = New System.Drawing.Size(234, 22)
+        Me.SelectedParentNodesToolStripMenuItem.Text = "Selected + Parent/Child nodes"
+        '
         'ToolStripSeparator2
         '
         Me.ToolStripSeparator2.Name = "ToolStripSeparator2"
-        Me.ToolStripSeparator2.Size = New System.Drawing.Size(216, 6)
+        Me.ToolStripSeparator2.Size = New System.Drawing.Size(226, 6)
         '
         'ToolStripMenuItem_Remove
         '
         Me.ToolStripMenuItem_Remove.Image = CType(resources.GetObject("ToolStripMenuItem_Remove.Image"), System.Drawing.Image)
         Me.ToolStripMenuItem_Remove.Name = "ToolStripMenuItem_Remove"
-        Me.ToolStripMenuItem_Remove.Size = New System.Drawing.Size(219, 22)
+        Me.ToolStripMenuItem_Remove.Size = New System.Drawing.Size(229, 22)
         Me.ToolStripMenuItem_Remove.Text = "Remove"
         '
         'StatusStrip1
@@ -435,6 +482,7 @@ Partial Class FormMain
         'SplitContainer2
         '
         Me.SplitContainer2.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.SplitContainer2.IsSplitterFixed = True
         Me.SplitContainer2.Location = New System.Drawing.Point(0, 0)
         Me.SplitContainer2.Name = "SplitContainer2"
         Me.SplitContainer2.Orientation = System.Windows.Forms.Orientation.Horizontal
@@ -447,7 +495,8 @@ Partial Class FormMain
         '
         Me.SplitContainer2.Panel2.Controls.Add(Me.GroupBox2)
         Me.SplitContainer2.Size = New System.Drawing.Size(262, 440)
-        Me.SplitContainer2.SplitterDistance = 228
+        Me.SplitContainer2.SplitterDistance = 220
+        Me.SplitContainer2.SplitterWidth = 1
         Me.SplitContainer2.TabIndex = 4
         '
         'GroupBox3
@@ -456,7 +505,7 @@ Partial Class FormMain
         Me.GroupBox3.Dock = System.Windows.Forms.DockStyle.Fill
         Me.GroupBox3.Location = New System.Drawing.Point(0, 0)
         Me.GroupBox3.Name = "GroupBox3"
-        Me.GroupBox3.Size = New System.Drawing.Size(262, 228)
+        Me.GroupBox3.Size = New System.Drawing.Size(262, 220)
         Me.GroupBox3.TabIndex = 3
         Me.GroupBox3.TabStop = False
         Me.GroupBox3.Text = "Selected Image"
@@ -467,7 +516,7 @@ Partial Class FormMain
         Me.PictureBox_ImageAPreview.Dock = System.Windows.Forms.DockStyle.Fill
         Me.PictureBox_ImageAPreview.Location = New System.Drawing.Point(3, 18)
         Me.PictureBox_ImageAPreview.Name = "PictureBox_ImageAPreview"
-        Me.PictureBox_ImageAPreview.Size = New System.Drawing.Size(256, 207)
+        Me.PictureBox_ImageAPreview.Size = New System.Drawing.Size(256, 199)
         Me.PictureBox_ImageAPreview.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
         Me.PictureBox_ImageAPreview.TabIndex = 0
         Me.PictureBox_ImageAPreview.TabStop = False
@@ -478,7 +527,7 @@ Partial Class FormMain
         Me.GroupBox2.Dock = System.Windows.Forms.DockStyle.Fill
         Me.GroupBox2.Location = New System.Drawing.Point(0, 0)
         Me.GroupBox2.Name = "GroupBox2"
-        Me.GroupBox2.Size = New System.Drawing.Size(262, 208)
+        Me.GroupBox2.Size = New System.Drawing.Size(262, 219)
         Me.GroupBox2.TabIndex = 4
         Me.GroupBox2.TabStop = False
         Me.GroupBox2.Text = "Parent Image"
@@ -489,7 +538,7 @@ Partial Class FormMain
         Me.PictureBox_ImageBPreview.Dock = System.Windows.Forms.DockStyle.Fill
         Me.PictureBox_ImageBPreview.Location = New System.Drawing.Point(3, 18)
         Me.PictureBox_ImageBPreview.Name = "PictureBox_ImageBPreview"
-        Me.PictureBox_ImageBPreview.Size = New System.Drawing.Size(256, 187)
+        Me.PictureBox_ImageBPreview.Size = New System.Drawing.Size(256, 198)
         Me.PictureBox_ImageBPreview.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom
         Me.PictureBox_ImageBPreview.TabIndex = 0
         Me.PictureBox_ImageBPreview.TabStop = False
@@ -503,30 +552,6 @@ Partial Class FormMain
         Me.TabPage2.TabIndex = 1
         Me.TabPage2.Text = "Unsupported images"
         Me.TabPage2.UseVisualStyleBackColor = True
-        '
-        'NumericUpDown_FileMaxSize
-        '
-        Me.NumericUpDown_FileMaxSize.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.NumericUpDown_FileMaxSize.Increment = New Decimal(New Integer() {5, 0, 0, 0})
-        Me.NumericUpDown_FileMaxSize.Location = New System.Drawing.Point(626, 102)
-        Me.NumericUpDown_FileMaxSize.Maximum = New Decimal(New Integer() {999999, 0, 0, 0})
-        Me.NumericUpDown_FileMaxSize.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
-        Me.NumericUpDown_FileMaxSize.Name = "NumericUpDown_FileMaxSize"
-        Me.NumericUpDown_FileMaxSize.Size = New System.Drawing.Size(128, 22)
-        Me.NumericUpDown_FileMaxSize.TabIndex = 13
-        Me.ToolTip_Info.SetToolTip(Me.NumericUpDown_FileMaxSize, "Maximum file size." & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & Global.Microsoft.VisualBasic.ChrW(13) & Global.Microsoft.VisualBasic.ChrW(10) & "WARNING: Too large file sizes may cause ""Out of Memory"" err" &
-        "ors when loading images.")
-        Me.NumericUpDown_FileMaxSize.Value = New Decimal(New Integer() {100, 0, 0, 0})
-        '
-        'Label6
-        '
-        Me.Label6.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.Label6.AutoSize = True
-        Me.Label6.Location = New System.Drawing.Point(523, 105)
-        Me.Label6.Name = "Label6"
-        Me.Label6.Size = New System.Drawing.Size(97, 13)
-        Me.Label6.TabIndex = 14
-        Me.Label6.Text = "Max. file size (MB)"
         '
         'ClassTreeViewColumns_Images
         '
@@ -575,6 +600,7 @@ Partial Class FormMain
         Me.Text = "Image Difference"
         Me.GroupBox1.ResumeLayout(False)
         Me.GroupBox1.PerformLayout()
+        CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.NumericUpDown_Threads, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.NumericUpDown_MaxImageDiff, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ContextMenuStrip_Images.ResumeLayout(False)
@@ -595,7 +621,6 @@ Partial Class FormMain
         Me.GroupBox2.ResumeLayout(False)
         CType(Me.PictureBox_ImageBPreview, System.ComponentModel.ISupportInitialize).EndInit()
         Me.TabPage2.ResumeLayout(False)
-        CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
         Me.PerformLayout()
 
@@ -648,4 +673,7 @@ Partial Class FormMain
     Friend WithEvents ToolStripSeparator2 As ToolStripSeparator
     Friend WithEvents Label6 As Label
     Friend WithEvents NumericUpDown_FileMaxSize As NumericUpDown
+    Friend WithEvents ToolStripMenuItem_CalcImageScore As ToolStripMenuItem
+    Friend WithEvents SelectedOnlyToolStripMenuItem As ToolStripMenuItem
+    Friend WithEvents SelectedParentNodesToolStripMenuItem As ToolStripMenuItem
 End Class

@@ -227,6 +227,8 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="dsquery_151.ico" />
+    <None Include="Resources\imageres_5335_16x16-32.png" />
+    <None Include="Resources\imageres_5335.ico" />
     <None Include="third-party\ffmpeg.exe">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
