@@ -206,6 +206,7 @@ Public Class FormMain
 
             If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
                 Dim mImageA As Image = Nothing
+
                 Try
                     For Each mHasher In mHasersList
                         Try
@@ -1412,9 +1413,7 @@ Public Class FormMain
                 SyncLock g_mChacedVideoImagesLock
                     Dim sCachedImageFile As String = Nothing
                     If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
-                        Using mImage = Image.FromFile(sCachedImageFile)
-                            Return New Bitmap(mImage)
-                        End Using
+                        Return Image.FromFile(sCachedImageFile)
                     End If
                 End SyncLock
 
@@ -1428,9 +1427,7 @@ Public Class FormMain
                     Return Nothing
                 End If
 
-                Using mImage = Image.FromFile(sImageFile)
-                    Return New Bitmap(mImage)
-                End Using
+                Return Image.FromFile(sImageFile)
             End Function
 
             Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -1651,9 +1648,7 @@ Public Class FormMain
                         mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
                         mStream.Position = 0
 
-                        Using mImage As Image = Image.FromStream(mStream)
-                            Return New Bitmap(mImage)
-                        End Using
+                        Return Image.FromStream(mStream)
                     End Using
                 End Using
             End Function
@@ -1742,9 +1737,7 @@ Public Class FormMain
                         mNewImage.Encode(mStream, SkiaSharp.SKEncodedImageFormat.Bmp, 100)
                         mStream.Position = 0
 
-                        Using mImage As Image = Image.FromStream(mStream)
-                            Return New Bitmap(mImage)
-                        End Using
+                        Return Image.FromStream(mStream)
                     End Using
                 End Using
             End Function
@@ -1911,9 +1904,7 @@ Public Class FormMain
                         mNewImage.Write(mStream, ImageMagick.MagickFormat.Bmp)
                         mStream.Position = 0
 
-                        Using mImage As Image = Image.FromStream(mStream)
-                            Return New Bitmap(mImage)
-                        End Using
+                        Return Image.FromStream(mStream)
                     End Using
                 End Using
             End Function
@@ -2032,9 +2023,7 @@ Public Class FormMain
                         mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
                         mStream.Position = 0
 
-                        Using mImage As Image = Image.FromStream(mStream)
-                            Return New Bitmap(mImage)
-                        End Using
+                        Return Image.FromStream(mStream)
                     End Using
                 End Using
             End Function
