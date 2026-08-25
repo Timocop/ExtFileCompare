@@ -117,6 +117,7 @@ Public Class FormMain
         ClassTreeViewColumns_Images.m_Columns.Add("Quality Score", 100)
 
         ClassTreeViewColumns_Images.m_TreeView.ContextMenuStrip = ContextMenuStrip_Images
+        ClassTreeViewColumns_Images.m_TreeView.HideSelection = True
 
         NumericUpDown_Threads.Minimum = 1
         NumericUpDown_Threads.Maximum = 64
@@ -166,10 +167,12 @@ Public Class FormMain
             Case ENUM_HASHING_METHOD.SHA256
                 NumericUpDown_MaxImageDiff.Enabled = False
                 ComboBox_HashingSize.Enabled = False
+                ComboBox_HashingQuality.Enabled = False
 
             Case Else
                 NumericUpDown_MaxImageDiff.Enabled = True
                 ComboBox_HashingSize.Enabled = True
+                ComboBox_HashingQuality.Enabled = True
         End Select
     End Sub
 
@@ -211,6 +214,8 @@ Public Class FormMain
             Return
         End If
 
+        SetTreeNodeColor(mFileNode, Color.FromKnownColor(KnownColor.Highlight), Color.FromKnownColor(KnownColor.HighlightText), False)
+
         Dim mHasersList As New List(Of ClassScanner.IImageHasher)
         mHasersList.Add(New ClassScanner.ClassHasherVideoGdi) ' Do first. Simple format type checking, fastest.
         mHasersList.Add(New ClassScanner.ClassHasherGdi)
@@ -219,7 +224,7 @@ Public Class FormMain
 
         ' Show preview 
         If (mFileNode IsNot Nothing) Then
-            SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen))
+            SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen), Color.FromKnownColor(KnownColor.Black))
 
             If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
                 Dim mImageA As Image = Nothing
@@ -254,7 +259,7 @@ Public Class FormMain
         End If
 
         If (mParentFileNode IsNot Nothing) Then
-            SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow))
+            SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow), Color.FromKnownColor(KnownColor.Black), True)
 
             If (IO.File.Exists(mParentFileNode.m_ImageInfo.sFile)) Then
                 Dim mImageB As Image = Nothing
@@ -709,14 +714,15 @@ Public Class FormMain
         End Using
     End Sub
 
-    Private g_mPreviousSelectedColoredNodes As New List(Of KeyValuePair(Of TreeNode, Color))
+    Private g_mPreviousSelectedColoredNodes As New List(Of Tuple(Of TreeNode, Color, Color))
     Public Sub ResetTreeNodeColor()
-        For Each mNodePair As KeyValuePair(Of TreeNode, Color) In g_mPreviousSelectedColoredNodes
-            If (mNodePair.Key Is Nothing) Then
+        For Each mNodePair As Tuple(Of TreeNode, Color, Color) In g_mPreviousSelectedColoredNodes
+            If (mNodePair.Item1 Is Nothing) Then
                 Continue For
             End If
 
-            mNodePair.Key.BackColor = mNodePair.Value
+            mNodePair.Item1.BackColor = mNodePair.Item2
+            mNodePair.Item1.ForeColor = mNodePair.Item3
         Next
         g_mPreviousSelectedColoredNodes.Clear()
     End Sub
@@ -725,30 +731,33 @@ Public Class FormMain
         For i = g_mPreviousSelectedColoredNodes.Count - 1 To 0 Step -1
             Dim mNodePair = g_mPreviousSelectedColoredNodes(i)
 
-            If (mNodePair.Key.Name <> mNode.Name) Then
+            If (mNodePair.Item1.Name <> mNode.Name) Then
                 Continue For
             End If
 
-            mNodePair.Key.BackColor = mNodePair.Value
+            mNodePair.Item1.BackColor = mNodePair.Item2
+            mNodePair.Item1.ForeColor = mNodePair.Item3
+
             g_mPreviousSelectedColoredNodes.RemoveAt(i)
         Next
     End Sub
 
-    Public Sub SetTreeNodeColor(sFile As String, mColor As Color)
+    Public Sub SetTreeNodeColor(sFile As String, mBackColor As Color, mForeColor As Color)
         Dim mFoundNodes = ClassTreeViewColumns_Images.m_TreeView.Nodes.Find(sFile.ToLowerInvariant, True)
 
         For Each mNode As TreeNode In mFoundNodes
-            SetTreeNodeColor(mNode, mColor)
+            SetTreeNodeColor(mNode, mBackColor, mForeColor, True)
         Next
     End Sub
 
-    Public Sub SetTreeNodeColor(mNode As TreeNode, mColor As Color)
-        If (mNode.IsSelected) Then
+    Public Sub SetTreeNodeColor(mNode As TreeNode, mBackColor As Color, mForeColor As Color, bIgnoreSelected As Boolean)
+        If (bIgnoreSelected AndAlso mNode.IsSelected) Then
             Return
         End If
 
-        g_mPreviousSelectedColoredNodes.Add(New KeyValuePair(Of TreeNode, Color)(mNode, mNode.BackColor))
-        mNode.BackColor = mColor
+        g_mPreviousSelectedColoredNodes.Add(New Tuple(Of TreeNode, Color, Color)(mNode, mNode.BackColor, mNode.ForeColor))
+        mNode.BackColor = mBackColor
+        mNode.ForeColor = mForeColor
     End Sub
 
     Class ClassScanner

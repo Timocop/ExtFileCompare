@@ -593,7 +593,7 @@ Partial Class FormMain
         Me.MinimumSize = New System.Drawing.Size(640, 480)
         Me.Name = "FormMain"
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
-        Me.Text = "Image Difference"
+        Me.Text = "ExtFileCompare"
         Me.GroupBox1.ResumeLayout(False)
         Me.GroupBox1.PerformLayout()
         CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).EndInit()
