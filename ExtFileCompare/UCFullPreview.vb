@@ -21,7 +21,7 @@
         InitializeComponent()
 
         ' Add any initialization after the InitializeComponent() call.
-        g_mClassImageControl = New ClassImageControl(Me)
+        g_mClassImageControl = New ClassImageControl(SplitContainer1.Panel2)
 
         If (g_mImages.Count > 0) Then
             g_mClassImageControl.m_Image = g_mImages(0).mImage
@@ -55,7 +55,7 @@
         g_mClassImageControl.CenterImage()
     End Sub
 
-    Private Sub Cleanup() Handles MyBase.Disposed
+    Private Sub Cleanup()
         If (g_mClassImageControl IsNot Nothing) Then
             g_mClassImageControl.Dispose()
             g_mClassImageControl = Nothing
@@ -65,15 +65,11 @@
     Class ClassImageControl
         Implements IDisposable
 
-        Private g_UCFullPreview As UCFullPreview
-
         Private g_mPictureBox As PictureBox
 
-        Public Sub New(UCFullPreview As UCFullPreview)
-            g_UCFullPreview = UCFullPreview
-
+        Public Sub New(_Parent As Control)
             g_mPictureBox = New PictureBox With {
-                    .Parent = g_UCFullPreview.SplitContainer1.Panel2,
+                    .Parent = _Parent,
                     .Anchor = AnchorStyles.None,
                     .BorderStyle = BorderStyle.FixedSingle,
                     .Visible = False
@@ -82,7 +78,7 @@
             AddHandler g_mPictureBox.MouseMove, AddressOf OnMoveImage
             AddHandler g_mPictureBox.MouseDown, AddressOf OnMoveImageBegin
             AddHandler g_mPictureBox.MouseUp, AddressOf OnMoveImageEnd
-            AddHandler g_UCFullPreview.SplitContainer1.Panel2.MouseWheel, AddressOf OnZoomImage
+            AddHandler g_mPictureBox.Parent.MouseWheel, AddressOf OnZoomImage
 
             g_mPictureBox.Show()
         End Sub
@@ -129,15 +125,19 @@
                 Return
             End If
 
+            If (g_mPictureBox.Parent Is Nothing OrElse g_mPictureBox.Parent.IsDisposed) Then
+                Return
+            End If
+
             g_mPictureBox.SuspendLayout()
             g_mPictureBox.SizeMode = PictureBoxSizeMode.Zoom
             g_mPictureBox.Size = Squere(g_mPictureBox.Image.Size)
 
             Dim iAspectRatio As Double = 1.0
             If (g_mPictureBox.Size.Width > g_mPictureBox.Size.Height) Then
-                iAspectRatio = (g_UCFullPreview.SplitContainer1.Panel2.ClientSize.Width / g_mPictureBox.Image.Size.Width)
+                iAspectRatio = (g_mPictureBox.Parent.ClientSize.Width / g_mPictureBox.Image.Size.Width)
             Else
-                iAspectRatio = (g_UCFullPreview.SplitContainer1.Panel2.ClientSize.Height / g_mPictureBox.Image.Size.Height)
+                iAspectRatio = (g_mPictureBox.Parent.ClientSize.Height / g_mPictureBox.Image.Size.Height)
             End If
 
             g_mPictureBox.Size = Squere(New Size(CInt(g_mPictureBox.Size.Width * iAspectRatio), CInt(g_mPictureBox.Size.Height * iAspectRatio)))
@@ -240,7 +240,10 @@
                         RemoveHandler g_mPictureBox.MouseMove, AddressOf OnMoveImage
                         RemoveHandler g_mPictureBox.MouseDown, AddressOf OnMoveImageBegin
                         RemoveHandler g_mPictureBox.MouseUp, AddressOf OnMoveImageEnd
-                        RemoveHandler g_UCFullPreview.SplitContainer1.Panel2.MouseWheel, AddressOf OnZoomImage
+
+                        If (g_mPictureBox.Parent IsNot Nothing AndAlso Not g_mPictureBox.Parent.IsDisposed) Then
+                            RemoveHandler g_mPictureBox.Parent.MouseWheel, AddressOf OnZoomImage
+                        End If
                     End If
 
                     If (g_mPictureBox IsNot Nothing AndAlso Not g_mPictureBox.IsDisposed) Then
