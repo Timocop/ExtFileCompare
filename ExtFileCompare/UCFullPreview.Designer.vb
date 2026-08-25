@@ -56,7 +56,7 @@ Partial Class UCFullPreview
         'Button_ImageFitView
         '
         Me.Button_ImageFitView.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.Button_ImageFitView.Image = Global.ImageDiff.My.Resources.Resources.imageres_5366_16x16_32
+        Me.Button_ImageFitView.Image = Global.ExtFileCompare.My.Resources.Resources.imageres_5366_16x16_32
         Me.Button_ImageFitView.Location = New System.Drawing.Point(453, 3)
         Me.Button_ImageFitView.Name = "Button_ImageFitView"
         Me.Button_ImageFitView.Size = New System.Drawing.Size(30, 30)
@@ -67,7 +67,7 @@ Partial Class UCFullPreview
         'Button_ImageSwitch
         '
         Me.Button_ImageSwitch.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.Button_ImageSwitch.Image = Global.ImageDiff.My.Resources.Resources.imageres_5357_16x16_32
+        Me.Button_ImageSwitch.Image = Global.ExtFileCompare.My.Resources.Resources.imageres_5357_16x16_32
         Me.Button_ImageSwitch.Location = New System.Drawing.Point(489, 3)
         Me.Button_ImageSwitch.Name = "Button_ImageSwitch"
         Me.Button_ImageSwitch.Size = New System.Drawing.Size(30, 30)

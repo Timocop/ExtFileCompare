@@ -10,6 +10,8 @@ Public Class FormMain
     Private g_bIgnoreSelection As Boolean = False
     Private Shared g_mImageSyncLock As New Object
 
+    Private g_bInitFinished As Boolean = False
+
     Enum ENUM_HASHING_METHOD
         GDI
         MAGICK
@@ -116,9 +118,6 @@ Public Class FormMain
 
         ClassTreeViewColumns_Images.m_TreeView.ContextMenuStrip = ContextMenuStrip_Images
 
-        AddHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
-        AddHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
-
         NumericUpDown_Threads.Minimum = 1
         NumericUpDown_Threads.Maximum = 64
         NumericUpDown_Threads.Value = Math.Max(Math.Min(Environment.ProcessorCount, NumericUpDown_Threads.Maximum), NumericUpDown_Threads.Minimum)
@@ -137,6 +136,7 @@ Public Class FormMain
             ComboBox_HashingMethod.Items.Add(New STRUC_HASHING_METHOD_ITEM(CType(i, ENUM_HASHING_METHOD)))
         Next
         ComboBox_HashingMethod.SelectedIndex = ENUM_HASHING_METHOD.SKIA
+        ComboBox_HashingMethod_SelectedIndexChanged(Nothing, Nothing)
 
         ComboBox_HashingQuality.Items.Clear()
         ComboBox_HashingQuality.Items.Add("High Quality, Slow")
@@ -154,6 +154,23 @@ Public Class FormMain
 
         ImageMagick.MagickNET.Initialize()
         ImageMagick.OpenCL.IsEnabled = False
+
+        AddHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
+        AddHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
+
+        g_bInitFinished = True
+    End Sub
+
+    Private Sub ComboBox_HashingMethod_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ComboBox_HashingMethod.SelectedIndexChanged
+        Select Case (ComboBox_HashingMethod.SelectedIndex)
+            Case ENUM_HASHING_METHOD.SHA256
+                NumericUpDown_MaxImageDiff.Enabled = False
+                ComboBox_HashingSize.Enabled = False
+
+            Case Else
+                NumericUpDown_MaxImageDiff.Enabled = True
+                ComboBox_HashingSize.Enabled = True
+        End Select
     End Sub
 
     Private Sub TreeView_NodeMouseDoubleClick(sender As Object, e As TreeNodeMouseClickEventArgs)

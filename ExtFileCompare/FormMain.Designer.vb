@@ -6,10 +6,6 @@ Partial Class FormMain
     <System.Diagnostics.DebuggerNonUserCode()> _
     Protected Overrides Sub Dispose(ByVal disposing As Boolean)
         Try
-            If (disposing) Then
-                CleanUp()
-            End If
-
             If disposing AndAlso components IsNot Nothing Then
                 components.Dispose()
             End If
@@ -69,14 +65,14 @@ Partial Class FormMain
         Me.TabControl1 = New System.Windows.Forms.TabControl()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.SplitContainer1 = New System.Windows.Forms.SplitContainer()
-        Me.ClassTreeViewColumns_Images = New ImageDiff.ClassTreeViewColumns()
+        Me.ClassTreeViewColumns_Images = New ExtFileCompare.ClassTreeViewColumns()
         Me.SplitContainer2 = New System.Windows.Forms.SplitContainer()
         Me.GroupBox3 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageAPreview = New System.Windows.Forms.PictureBox()
         Me.GroupBox2 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
-        Me.ClassListViewEx_FailedFiles = New ImageDiff.ClassListViewEx()
+        Me.ClassListViewEx_FailedFiles = New ExtFileCompare.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
         Me.GroupBox1.SuspendLayout()
         CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).BeginInit()

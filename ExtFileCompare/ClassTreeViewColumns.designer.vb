@@ -23,7 +23,7 @@ Partial Class ClassTreeViewColumns
     <System.Diagnostics.DebuggerStepThrough()> _
     Private Sub InitializeComponent()
         Me.ListView1 = New System.Windows.Forms.ListView()
-        Me.TreeView1 = New ImageDiff.ClassTreeViewBuffered()
+        Me.TreeView1 = New ExtFileCompare.ClassTreeViewBuffered()
         Me.SuspendLayout()
         '
         'ListView1

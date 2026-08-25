@@ -32,7 +32,7 @@ Namespace My
         
         <Global.System.Diagnostics.DebuggerStepThroughAttribute()>  _
         Protected Overrides Sub OnCreateMainForm()
-            Me.MainForm = Global.ImageDiff.FormMain
+            Me.MainForm = Global.ExtFileCompare.FormMain
         End Sub
     End Class
 End Namespace

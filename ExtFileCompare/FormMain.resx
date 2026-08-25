@@ -149,12 +149,12 @@ Skia is recommended.</value>
   </data>
   <data name="ToolStripMenuItem_CalcImageScore.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8
-        YQUAAAEPSURBVDhPrZHdToNAEEb3Nbzx9YwXJj4ILb8lxFZpAgWXsvHKC3mneinL7rJjd6CNqe2ixi85
-        IZnMdwYCOQ1jDBiroa5rqKoKKH2GoiiQpmlgXLscIziXPM/xOSkxl0201qB7DX3fI+t1Cg/LJSRJYhds
-        t9VRYIpqZPe+Q+I4tgsopSg4XFZKHTGJosguKMsSF7EkJSINosP5pKDYbHBRSgVCChD7YmfoOM6DILAL
-        sizDRSnEUMRyB5wPAs/z7II0fcJFc5HzFmlbwwfOZ/OZXfC4WuHipTiOYxcc/vViEUMYhuD7PriuC/P9
-        ZVOeFPw5V7cV/JaxOuT67gVuXuEb92/jx5/k/wVfX+2nEELIJ1OP58DaYafWAAAAAElFTkSuQmCC
+        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAQ9JREFUOE+t
+        kd1Og0AQRvc1vPH1jBcmPggtvyXEVmkCBZey8coLead6KcvusmN3oI2p7aLGLzkhmcx3BgI5DWMMGKuh
+        rmuoqgoofYaiKJCmaWBcuxwjOJc8z/E5KTGXTbTWoHsNfd8j63UKD8slJEliF2y31VFgimpk975D4ji2
+        CyilKDhcVkodMYmiyC4oyxIXsSQlIg2iw/mkoNhscFFKBUIKEPtiZ+g4zoMgsAuyLMNFKcRQxHIHnA8C
+        z/PsgjR9wkVzkfMWaVvDB85n85ld8Lha4eKlOI5jFxz+9WIRQxiG4Ps+uK4L8/1lU54U/DlXtxX8lrE6
+        5PruBW5e4Rv3b+PHn+T/BV9f7acQQsgnU4/nwNphp9YAAAAASUVORK5CYII=
 </value>
   </data>
   <data name="ToolStripMenuItem_Remove.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">

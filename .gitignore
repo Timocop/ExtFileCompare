@@ -328,4 +328,4 @@ ASALocalRun/
 
 # MFractors (Xamarin productivity tool) working folder 
 .mfractor/
-/ImageDiff/third-party/ffmpeg.exe
+/ExtFileCompare/third-party/ffmpeg.exe
