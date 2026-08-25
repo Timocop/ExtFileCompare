@@ -357,16 +357,23 @@ Public Class FormMain
 
     Private Sub PictureBox_ImageAPreview_Click(sender As Object, e As EventArgs) Handles PictureBox_ImageAPreview.Click
         Try
-            If (PictureBox_ImageAPreview.Tag Is Nothing) Then
-                Return
+            Dim mImages As New List(Of UCFullPreview.STRUC_IMAGE_INFO_ITEM)
+
+            If (PictureBox_ImageAPreview.Tag IsNot Nothing) Then
+                Dim sFileA As String = CStr(PictureBox_ImageAPreview.Tag)
+                mImages.Add(New UCFullPreview.STRUC_IMAGE_INFO_ITEM(sFileA, PictureBox_ImageAPreview.Image))
             End If
 
-            Dim sFile As String = CStr(PictureBox_ImageAPreview.Tag)
-            If (Not IO.File.Exists(sFile)) Then
-                Return
+            If (PictureBox_ImageBPreview.Tag IsNot Nothing) Then
+                Dim sFileB As String = CStr(PictureBox_ImageBPreview.Tag)
+                mImages.Add(New UCFullPreview.STRUC_IMAGE_INFO_ITEM(sFileB, PictureBox_ImageBPreview.Image))
             End If
 
-            Process.Start(sFile)
+            Dim mPreview As New UCFullPreview(mImages.ToArray)
+            mPreview.Parent = Me
+            mPreview.Dock = DockStyle.Fill
+            mPreview.BringToFront()
+            mPreview.Show()
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
@@ -374,16 +381,23 @@ Public Class FormMain
 
     Private Sub PictureBox_ImageBPreview_Click(sender As Object, e As EventArgs) Handles PictureBox_ImageBPreview.Click
         Try
-            If (PictureBox_ImageBPreview.Tag Is Nothing) Then
-                Return
+            Dim mImages As New List(Of UCFullPreview.STRUC_IMAGE_INFO_ITEM)
+
+            If (PictureBox_ImageBPreview.Tag IsNot Nothing) Then
+                Dim sFileB As String = CStr(PictureBox_ImageBPreview.Tag)
+                mImages.Add(New UCFullPreview.STRUC_IMAGE_INFO_ITEM(sFileB, PictureBox_ImageBPreview.Image))
             End If
 
-            Dim sFile As String = CStr(PictureBox_ImageBPreview.Tag)
-            If (Not IO.File.Exists(sFile)) Then
-                Return
+            If (PictureBox_ImageAPreview.Tag IsNot Nothing) Then
+                Dim sFileA As String = CStr(PictureBox_ImageAPreview.Tag)
+                mImages.Add(New UCFullPreview.STRUC_IMAGE_INFO_ITEM(sFileA, PictureBox_ImageAPreview.Image))
             End If
 
-            Process.Start(sFile)
+            Dim mPreview As New UCFullPreview(mImages.ToArray)
+            mPreview.Parent = Me
+            mPreview.Dock = DockStyle.Fill
+            mPreview.BringToFront()
+            mPreview.Show()
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try

@@ -161,6 +161,12 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
+    <Compile Include="UCFullPreview.Designer.vb">
+      <DependentUpon>UCFullPreview.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UCFullPreview.vb">
+      <SubType>UserControl</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="ClassListViewEx.resx">
@@ -177,6 +183,9 @@
       <LastGenOutput>Resources.Designer.vb</LastGenOutput>
       <CustomToolNamespace>My.Resources</CustomToolNamespace>
       <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UCFullPreview.resx">
+      <DependentUpon>UCFullPreview.vb</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
@@ -227,6 +236,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="dsquery_151.ico" />
+    <None Include="Resources\imageres_5366_16x16-32.png" />
     <None Include="Resources\imageres_5335_16x16-32.png" />
     <None Include="Resources\imageres_5335.ico" />
     <None Include="third-party\ffmpeg.exe">
