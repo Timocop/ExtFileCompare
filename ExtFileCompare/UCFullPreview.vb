@@ -4,6 +4,8 @@
     Private g_mImages As New List(Of STRUC_IMAGE_INFO_ITEM)
     Private g_iImageIndex As Integer = 0
 
+    Private g_bInit As Boolean = False
+
     Structure STRUC_IMAGE_INFO_ITEM
         Dim sFile As String
         Dim mImage As Image
@@ -29,7 +31,20 @@
         End If
     End Sub
 
-    Private Sub UCFullPreview_Load(sender As Object, e As EventArgs) Handles Me.Load
+    Protected Overrides Sub SetVisibleCore(value As Boolean)
+        MyBase.SetVisibleCore(value)
+
+        If (Not value) Then
+            Return
+        End If
+
+        If (g_bInit) Then
+            Return
+        End If
+
+        g_bInit = True
+
+        ' Load event firest too early for ClientSize properties
         g_mClassImageControl.FitZoom()
         g_mClassImageControl.CenterImage()
     End Sub
@@ -68,12 +83,10 @@
         Private g_mPictureBox As PictureBox
 
         Public Sub New(_Parent As Control)
-            g_mPictureBox = New PictureBox With {
-                    .Parent = _Parent,
-                    .Anchor = AnchorStyles.None,
-                    .BorderStyle = BorderStyle.FixedSingle,
-                    .Visible = False
-                }
+            g_mPictureBox = New PictureBox
+            g_mPictureBox.Parent = _Parent
+            g_mPictureBox.Anchor = AnchorStyles.None
+            g_mPictureBox.BorderStyle = BorderStyle.FixedSingle
 
             AddHandler g_mPictureBox.MouseMove, AddressOf OnMoveImage
             AddHandler g_mPictureBox.MouseDown, AddressOf OnMoveImageBegin
@@ -111,9 +124,12 @@
             End If
 
             g_mPictureBox.SuspendLayout()
-            g_mPictureBox.SizeMode = PictureBoxSizeMode.Zoom
-            g_mPictureBox.Size = Squere(g_mPictureBox.Image.Size)
-            g_mPictureBox.ResumeLayout()
+            Try
+                g_mPictureBox.SizeMode = PictureBoxSizeMode.Zoom
+                g_mPictureBox.Size = Squere(g_mPictureBox.Image.Size)
+            Finally
+                g_mPictureBox.ResumeLayout()
+            End Try
         End Sub
 
         Public Sub FitZoom()
@@ -130,18 +146,29 @@
             End If
 
             g_mPictureBox.SuspendLayout()
-            g_mPictureBox.SizeMode = PictureBoxSizeMode.Zoom
-            g_mPictureBox.Size = Squere(g_mPictureBox.Image.Size)
+            Try
+                g_mPictureBox.SizeMode = PictureBoxSizeMode.Zoom
 
-            Dim iAspectRatio As Double = 1.0
-            If (g_mPictureBox.Size.Width > g_mPictureBox.Size.Height) Then
-                iAspectRatio = (g_mPictureBox.Parent.ClientSize.Width / g_mPictureBox.Image.Size.Width)
-            Else
-                iAspectRatio = (g_mPictureBox.Parent.ClientSize.Height / g_mPictureBox.Image.Size.Height)
-            End If
+                Dim iAspectRatio As Double = 1.0
+                If (g_mPictureBox.Image.Size.Width > g_mPictureBox.Parent.ClientSize.Width) Then
+                    If (g_mPictureBox.Image.Size.Width < 1) Then
+                        Return
+                    End If
 
-            g_mPictureBox.Size = Squere(New Size(CInt(g_mPictureBox.Size.Width * iAspectRatio), CInt(g_mPictureBox.Size.Height * iAspectRatio)))
-            g_mPictureBox.ResumeLayout()
+                    iAspectRatio = (g_mPictureBox.Parent.ClientSize.Width / g_mPictureBox.Image.Size.Width)
+                Else
+                    If (g_mPictureBox.Image.Size.Height < 1) Then
+                        Return
+                    End If
+
+                    iAspectRatio = (g_mPictureBox.Parent.ClientSize.Height / g_mPictureBox.Image.Size.Height)
+                End If
+
+                g_mPictureBox.Size = Squere(New Size(CInt(g_mPictureBox.Image.Size.Width * iAspectRatio), CInt(g_mPictureBox.Image.Size.Height * iAspectRatio)))
+            Finally
+                g_mPictureBox.ResumeLayout()
+            End Try
+
         End Sub
 
         'TODO: Fix zoom and remove this
