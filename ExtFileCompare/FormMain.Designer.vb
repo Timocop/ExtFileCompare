@@ -368,8 +368,8 @@ Partial Class FormMain
         'SelectedParentNodesToolStripMenuItem
         '
         Me.SelectedParentNodesToolStripMenuItem.Name = "SelectedParentNodesToolStripMenuItem"
-        Me.SelectedParentNodesToolStripMenuItem.Size = New System.Drawing.Size(234, 22)
-        Me.SelectedParentNodesToolStripMenuItem.Text = "Selected + Parent/Child nodes"
+        Me.SelectedParentNodesToolStripMenuItem.Size = New System.Drawing.Size(232, 22)
+        Me.SelectedParentNodesToolStripMenuItem.Text = "Selected + parent/child nodes"
         '
         'ToolStripSeparator2
         '
