@@ -185,7 +185,10 @@ Public Class ClassScanner
             g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Visible = True)
             g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripProgressBar_Progress.Visible = True)
 
-            Dim sFiles = IO.Directory.GetFiles(sDirectory, "*.*", If(bIncludeSubDirectories, IO.SearchOption.AllDirectories, IO.SearchOption.TopDirectoryOnly))
+            Dim mFiles As New List(Of String)
+            GetFiles(sDirectory, Not bIncludeSubDirectories, mFiles)
+            Dim iFileCount = mFiles.Count
+
             Dim mImagePairs As New Dictionary(Of String, Dictionary(Of String, STRUC_IMAGE_INFO))(StringComparison.InvariantCultureIgnoreCase)
             Dim mThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
             Dim mFilesQueue As New Queue(Of String)
@@ -195,8 +198,8 @@ Public Class ClassScanner
             mTimeTaken.Start()
 
             Try
-                If (sFiles.Length > 0) Then
-                    g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripProgressBar_Progress.Maximum = sFiles.Length)
+                If (iFileCount > 0) Then
+                    g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripProgressBar_Progress.Maximum = iFileCount)
 
                     Dim j As Integer
                     For j = 0 To 1
@@ -227,8 +230,8 @@ Public Class ClassScanner
                             mThreadData("Files") = 0
                         End SyncLock
 
-                        For i = 0 To sFiles.Length - 1
-                            mFilesQueue.Enqueue(sFiles(i))
+                        For i = 0 To iFileCount - 1
+                            mFilesQueue.Enqueue(mFiles(i))
                         Next
 
                         For i = 0 To iThreads - 1
@@ -269,21 +272,20 @@ Public Class ClassScanner
                                 iFilesPerSec = mLastFilesPerSec.Average()
                                 iFilesLast = iFiles
 
-                                Dim mTimeLeft As New TimeSpan(0, 0, CInt((sFiles.Length - iFiles) / Math.Max(iFilesPerSec, 1)))
+                                Dim mTimeLeft As New TimeSpan(0, 0, CInt((iFileCount - iFiles) / Math.Max(iFilesPerSec, 1)))
 
                                 While (mLastFilesPerSec.Count > 30)
                                     mLastFilesPerSec.Dequeue()
                                 End While
 
-
                                 g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripProgressBar_Progress.Value = iFiles)
                                 g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Text = String.Format("{0} files {1}/{2} - {3}/s - {4} left - {5}%...",
                                                                                                                              If(j = 0, "Hashing", "Comparing"),
                                                                                                                              iFiles,
-                                                                                                                             sFiles.Length,
+                                                                                                                             iFileCount,
                                                                                                                              CInt(iFilesPerSec),
                                                                                                                              mTimeLeft.ToString,
-                                                                                                                             CInt(Math.Floor((iFiles / sFiles.Length) * 100))))
+                                                                                                                             CInt(Math.Floor((iFiles / iFileCount) * 100))))
 
                                 For Each mThread In mThreads
                                     If (mThread.Value.IsAlive) Then
@@ -316,7 +318,7 @@ Public Class ClassScanner
 
             ' Get failed files to display later
             Dim mFailedFiles As New List(Of ListViewItem)
-            For Each sFile As String In sFiles
+            For Each sFile As String In mFiles
                 If (m_HashCache(sFile).Length > 0) Then
                     Continue For
                 End If
@@ -684,6 +686,32 @@ Public Class ClassScanner
             Throw
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub GetFiles(sDirectory As String, bTopOnly As Boolean, mFilesList As List(Of String))
+        Try
+            Dim sFiles As String() = IO.Directory.GetFiles(sDirectory)
+
+            mFilesList.AddRange(sFiles)
+        Catch ex As Threading.ThreadAbortException
+            Throw
+        Catch ex As Exception
+        End Try
+
+        If (bTopOnly) Then
+            Return
+        End If
+
+        Try
+            Dim sNextDirectories As String() = IO.Directory.GetDirectories(sDirectory)
+
+            For Each sNextDirectory As String In sNextDirectories
+                GetFiles(sNextDirectory, bTopOnly, mFilesList)
+            Next
+        Catch ex As Threading.ThreadAbortException
+            Throw
+        Catch ex As Exception
         End Try
     End Sub
 
