@@ -316,6 +316,8 @@ Public Class ClassScanner
 
             mTimeTaken.Stop()
 
+            g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Text = "Preparing list...")
+
             ' Get failed files to display later
             Dim mFailedFiles As New List(Of ListViewItem)
             For Each sFile As String In mFiles
@@ -332,8 +334,6 @@ Public Class ClassScanner
 
                                         g_fFormMain.ClassListViewEx_FailedFiles.Items.AddRange(mFailedFiles.ToArray)
                                     End Sub)
-
-            g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Text = "Preparing...")
 
             Dim mRootNodeCollection As New ClassImageTreeNode
 
@@ -377,6 +377,8 @@ Public Class ClassScanner
 
             ClassHelpers.ClassTreeNodes.CompactNodeCollection(mRootNodeCollection.Nodes)
             ClassHelpers.ClassTreeNodes.SortNodeCollection(mRootNodeCollection.Nodes)
+
+            g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Text = "Populating list...")
 
             g_fFormMain.BeginInvoke(Sub()
                                         g_fFormMain.ClassTreeViewColumns_Images.m_TreeView.Visible = False
