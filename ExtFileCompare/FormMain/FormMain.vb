@@ -348,6 +348,10 @@
                 mImages.Add(New UCFullPreview.STRUC_IMAGE_INFO_ITEM(sFileB, PictureBox_ImageBPreview.Image))
             End If
 
+            If (mImages.Count < 1) Then
+                Return
+            End If
+
             Dim mPreview As New UCFullPreview(mImages.ToArray)
             mPreview.Parent = Me
             mPreview.Dock = DockStyle.Fill
@@ -370,6 +374,10 @@
             If (PictureBox_ImageAPreview.Tag IsNot Nothing) Then
                 Dim sFileA As String = CStr(PictureBox_ImageAPreview.Tag)
                 mImages.Add(New UCFullPreview.STRUC_IMAGE_INFO_ITEM(sFileA, PictureBox_ImageAPreview.Image))
+            End If
+
+            If (mImages.Count < 1) Then
+                Return
             End If
 
             Dim mPreview As New UCFullPreview(mImages.ToArray)
