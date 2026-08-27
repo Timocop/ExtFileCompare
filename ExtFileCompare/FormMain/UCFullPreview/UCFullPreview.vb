@@ -149,20 +149,17 @@
             Try
                 g_mPictureBox.SizeMode = PictureBoxSizeMode.Zoom
 
-                Dim iAspectRatio As Double = 1.0
-                If (g_mPictureBox.Image.Size.Width > g_mPictureBox.Parent.ClientSize.Width) Then
-                    If (g_mPictureBox.Image.Size.Width < 1) Then
-                        Return
-                    End If
-
-                    iAspectRatio = (g_mPictureBox.Parent.ClientSize.Width / g_mPictureBox.Image.Size.Width)
-                Else
-                    If (g_mPictureBox.Image.Size.Height < 1) Then
-                        Return
-                    End If
-
-                    iAspectRatio = (g_mPictureBox.Parent.ClientSize.Height / g_mPictureBox.Image.Size.Height)
+                Dim iAspectRatioWidth As Double = 1.0
+                Dim iAspectRatioHeight As Double = 1.0
+                If (g_mPictureBox.Image.Size.Width > 0) Then
+                    iAspectRatioWidth = (g_mPictureBox.Parent.ClientSize.Width / g_mPictureBox.Image.Size.Width)
                 End If
+
+                If (g_mPictureBox.Image.Size.Height > 0) Then
+                    iAspectRatioHeight = (g_mPictureBox.Parent.ClientSize.Height / g_mPictureBox.Image.Size.Height)
+                End If
+
+                Dim iAspectRatio As Double = Math.Min(iAspectRatioWidth, iAspectRatioHeight)
 
                 g_mPictureBox.Size = Squere(New Size(CInt(g_mPictureBox.Image.Size.Width * iAspectRatio), CInt(g_mPictureBox.Image.Size.Height * iAspectRatio)))
             Finally
