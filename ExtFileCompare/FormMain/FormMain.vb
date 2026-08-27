@@ -512,9 +512,9 @@
 
                     Dim mHasersList As New List(Of ClassHasher.IImageHasher)
                     mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
-                    mHasersList.Add(New ClassHasher.ClassGdi)
                     mHasersList.Add(New ClassHasher.ClassSkia)
                     mHasersList.Add(New ClassHasher.ClassMagick)
+                    mHasersList.Add(New ClassHasher.ClassGdi)
 
                     Dim mImage As Image = Nothing
                     Try
