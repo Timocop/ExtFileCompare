@@ -1,9 +1,12 @@
 ﻿Imports System.Text.RegularExpressions
+Imports ExtFileCompare
 
 Public Class ClassHasher
 
     Interface IImageHasher
         Function IsSupported(sFile As String) As Boolean
+
+        Function TryGetImage(sFile As String, ByRef mImage As Image) As Boolean
         Function GetImage(sFile As String) As Image
 
         Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte()
@@ -40,29 +43,45 @@ Public Class ClassHasher
             Return False
         End Function
 
-        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-            If (Not IsSupported(sFile)) Then
-                Return Nothing
-            End If
-
-            SyncLock g_mChacedVideoImagesLock
-                Dim sCachedImageFile As String = Nothing
-                If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
-                    Return Image.FromFile(sCachedImageFile)
+        Public Function TryGetImage(sFile As String, ByRef mImage As Image) As Boolean Implements IImageHasher.TryGetImage
+            Try
+                If (Not IsSupported(sFile)) Then
+                    Return False
                 End If
-            End SyncLock
 
-            Dim mTotalLength As New TimeSpan
-            If (Not GetTotalVideoLength(sFile, mTotalLength)) Then
-                Return Nothing
+                SyncLock g_mChacedVideoImagesLock
+                    Dim sCachedImageFile As String = Nothing
+                    If (g_mChacedVideoImages.TryGetValue(sFile, sCachedImageFile)) Then
+                        mImage = Image.FromFile(sCachedImageFile)
+                        Return True
+                    End If
+                End SyncLock
+
+                Dim mTotalLength As New TimeSpan
+                If (Not GetTotalVideoLength(sFile, mTotalLength)) Then
+                    Return False
+                End If
+
+                Dim sImageFile As String = ExtractVideoFrameToFile(sFile, TimeSpan.FromMilliseconds(mTotalLength.TotalMilliseconds * g_iTargetTime))
+                If (sImageFile Is Nothing) Then
+                    Return False
+                End If
+
+                mImage = Image.FromFile(sImageFile)
+                Return True
+            Catch ex As Exception
+                Return False
+            End Try
+
+        End Function
+
+        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+            Dim mImage As Image = Nothing
+            If (TryGetImage(sFile, mImage)) Then
+                Return mImage
             End If
 
-            Dim sImageFile As String = ExtractVideoFrameToFile(sFile, TimeSpan.FromMilliseconds(mTotalLength.TotalMilliseconds * g_iTargetTime))
-            If (sImageFile Is Nothing) Then
-                Return Nothing
-            End If
-
-            Return Image.FromFile(sImageFile)
+            Return Nothing
         End Function
 
         Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -277,15 +296,29 @@ Public Class ClassHasher
             Return True
         End Function
 
-        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-            Using mNewImage As Image = Image.FromFile(sFile)
-                Using mStream As New IO.MemoryStream()
-                    mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
-                    mStream.Position = 0
+        Public Function TryGetImage(sFile As String, ByRef mImage As Image) As Boolean Implements IImageHasher.TryGetImage
+            Try
+                Using mNewImage As Image = Image.FromFile(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
+                        mStream.Position = 0
 
-                    Return Image.FromStream(mStream)
+                        mImage = Image.FromStream(mStream)
+                        Return True
+                    End Using
                 End Using
-            End Using
+            Catch ex As Exception
+                Return False
+            End Try
+        End Function
+
+        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+            Dim mImage As Image = Nothing
+            If (TryGetImage(sFile, mImage)) Then
+                Return mImage
+            End If
+
+            Return Nothing
         End Function
 
         Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -366,15 +399,33 @@ Public Class ClassHasher
             End Try
         End Function
 
-        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-            Using mNewImage = SkiaSharp.SKBitmap.Decode(sFile)
-                Using mStream As New IO.MemoryStream()
-                    mNewImage.Encode(mStream, SkiaSharp.SKEncodedImageFormat.Bmp, 100)
-                    mStream.Position = 0
+        Public Function TryGetImage(sFile As String, ByRef mImage As Image) As Boolean Implements IImageHasher.TryGetImage
+            Try
+                Using mNewImage = SkiaSharp.SKBitmap.Decode(sFile)
+                    If (mNewImage Is Nothing) Then
+                        Return False
+                    End If
 
-                    Return Image.FromStream(mStream)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Encode(mStream, SkiaSharp.SKEncodedImageFormat.Bmp, 100)
+                        mStream.Position = 0
+
+                        mImage = Image.FromStream(mStream)
+                        Return True
+                    End Using
                 End Using
-            End Using
+            Catch ex As Exception
+                Return False
+            End Try
+        End Function
+
+        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+            Dim mImage As Image = Nothing
+            If (TryGetImage(sFile, mImage)) Then
+                Return mImage
+            End If
+
+            Return Nothing
         End Function
 
         Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -533,15 +584,29 @@ Public Class ClassHasher
             End Try
         End Function
 
-        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-            Using mNewImage As New ImageMagick.MagickImage(sFile)
-                Using mStream As New IO.MemoryStream()
-                    mNewImage.Write(mStream, ImageMagick.MagickFormat.Bmp)
-                    mStream.Position = 0
+        Public Function TryGetImage(sFile As String, ByRef mImage As Image) As Boolean Implements IImageHasher.TryGetImage
+            Try
+                Using mNewImage As New ImageMagick.MagickImage(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Write(mStream, ImageMagick.MagickFormat.Bmp)
+                        mStream.Position = 0
 
-                    Return Image.FromStream(mStream)
+                        mImage = Image.FromStream(mStream)
+                        Return True
+                    End Using
                 End Using
-            End Using
+            Catch ex As Exception
+                Return False
+            End Try
+        End Function
+
+        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+            Dim mImage As Image = Nothing
+            If (TryGetImage(sFile, mImage)) Then
+                Return mImage
+            End If
+
+            Return Nothing
         End Function
 
         Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash
@@ -652,15 +717,29 @@ Public Class ClassHasher
             End Try
         End Function
 
-        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
-            Using mNewImage As Image = Image.FromFile(sFile)
-                Using mStream As New IO.MemoryStream()
-                    mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
-                    mStream.Position = 0
+        Public Function TryGetImage(sFile As String, ByRef mImage As Image) As Boolean Implements IImageHasher.TryGetImage
+            Try
+                Using mNewImage As Image = Image.FromFile(sFile)
+                    Using mStream As New IO.MemoryStream()
+                        mNewImage.Save(mStream, Imaging.ImageFormat.Bmp)
+                        mStream.Position = 0
 
-                    Return Image.FromStream(mStream)
+                        mImage = Image.FromStream(mStream)
+                        Return True
+                    End Using
                 End Using
-            End Using
+            Catch ex As Exception
+                Return False
+            End Try
+        End Function
+
+        Public Function GetImage(sFile As String) As Image Implements IImageHasher.GetImage
+            Dim mImage As Image = Nothing
+            If (TryGetImage(sFile, mImage)) Then
+                Return mImage
+            End If
+
+            Return Nothing
         End Function
 
         Public Function GetHash(sFile As String, iThumbSize As UInteger, bHighQuality As Boolean) As Byte() Implements IImageHasher.GetHash

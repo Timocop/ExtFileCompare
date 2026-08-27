@@ -175,9 +175,9 @@
 
         Dim mHasersList As New List(Of ClassHasher.IImageHasher)
         mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
-        mHasersList.Add(New ClassHasher.ClassGdi)
         mHasersList.Add(New ClassHasher.ClassSkia)
         mHasersList.Add(New ClassHasher.ClassMagick)
+        mHasersList.Add(New ClassHasher.ClassGdi)
 
         ' Show preview 
         If (mFileNode IsNot Nothing) Then
@@ -188,16 +188,9 @@
 
                 Try
                     For Each mHasher In mHasersList
-                        Try
-                            If (mHasher.IsSupported(mFileNode.m_ImageInfo.sFile)) Then
-                                mImageA = mHasher.GetImage(mFileNode.m_ImageInfo.sFile)
-
-                                If (mImageA IsNot Nothing) Then
-                                    Exit For
-                                End If
-                            End If
-                        Catch ex As Exception
-                        End Try
+                        If (mHasher.TryGetImage(mFileNode.m_ImageInfo.sFile, mImageA)) Then
+                            Exit For
+                        End If
                     Next
 
                     SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
@@ -223,16 +216,9 @@
 
                 Try
                     For Each mHasher In mHasersList
-                        Try
-                            If (mHasher.IsSupported(mParentFileNode.m_ImageInfo.sFile)) Then
-                                mImageB = mHasher.GetImage(mParentFileNode.m_ImageInfo.sFile)
-
-                                If (mImageB IsNot Nothing) Then
-                                    Exit For
-                                End If
-                            End If
-                        Catch ex As Exception
-                        End Try
+                        If (mHasher.TryGetImage(mParentFileNode.m_ImageInfo.sFile, mImageB)) Then
+                            Exit For
+                        End If
                     Next
 
                     SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
@@ -533,18 +519,11 @@
                     Dim mImage As Image = Nothing
                     Try
                         For Each mHasher In mHasersList
-                            Try
-                                SyncLock mSafeRegionLock
-                                    If (mHasher.IsSupported(mImageNode.m_ImageInfo.sFile)) Then
-                                        mImage = mHasher.GetImage(mImageNode.m_ImageInfo.sFile)
-
-                                        If (mImage IsNot Nothing) Then
-                                            Exit For
-                                        End If
-                                    End If
-                                End SyncLock
-                            Catch ex As Exception
-                            End Try
+                            SyncLock mSafeRegionLock
+                                If (mHasher.TryGetImage(mImageNode.m_ImageInfo.sFile, mImage)) Then
+                                    Exit For
+                                End If
+                            End SyncLock
                         Next
 
                         If (mImage Is Nothing) Then
