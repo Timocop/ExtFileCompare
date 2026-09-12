@@ -1,4 +1,4 @@
-# Image-Diff
+# ExtFileCompare
 Fast and simple image comparing tool either using default .NET GDI, third-party Magick or Skia.
 
 ## Pictures
