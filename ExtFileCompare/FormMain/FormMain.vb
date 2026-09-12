@@ -1,23 +1,4 @@
 ﻿Public Class FormMain
-    Private g_ClassScanner As ClassScanner
-
-    Private g_mImageQualityThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
-    Private g_mImageResolutionThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
-
-    Private g_bIgnoreSelection As Boolean = False
-    Private g_bInitFinished As Boolean = False
-
-    Structure STRUC_HASHING_SIZE_ITEM
-        Dim iSize As Integer
-
-        Sub New(_Size As Integer)
-            iSize = _Size
-        End Sub
-
-        Public Overrides Function ToString() As String
-            Return String.Format("{0}x{0} px", iSize)
-        End Function
-    End Structure
 
     Structure STRUC_DIFF_MARKING_ITEM
         Dim iAlpha As Single
@@ -33,6 +14,7 @@
 
             Return String.Format("Show {0}%", CInt(iAlpha * 100))
         End Function
+
     End Structure
 
     Structure STRUC_HASHING_METHOD_ITEM
@@ -62,7 +44,29 @@
 
             Return "Unknown"
         End Function
+
     End Structure
+
+    Structure STRUC_HASHING_SIZE_ITEM
+        Dim iSize As Integer
+
+        Sub New(_Size As Integer)
+            iSize = _Size
+        End Sub
+
+        Public Overrides Function ToString() As String
+            Return String.Format("{0}x{0} px", iSize)
+        End Function
+
+    End Structure
+
+    Private g_bIgnoreSelection As Boolean = False
+    Private g_bInitFinished As Boolean = False
+    Private g_ClassScanner As ClassScanner
+
+    Private g_mImageQualityThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
+    Private g_mImageResolutionThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
+    Private g_mPreviousSelectedColoredNodes As New List(Of Tuple(Of TreeNode, Color, Color))
 
     Public Sub New()
         ' This call is required by the designer.
@@ -121,6 +125,181 @@
         g_bInitFinished = True
     End Sub
 
+    Public Sub ResetTreeNodeColor()
+        For Each mNodePair As Tuple(Of TreeNode, Color, Color) In g_mPreviousSelectedColoredNodes
+            If (mNodePair.Item1 Is Nothing) Then
+                Continue For
+            End If
+
+            mNodePair.Item1.BackColor = mNodePair.Item2
+            mNodePair.Item1.ForeColor = mNodePair.Item3
+        Next
+        g_mPreviousSelectedColoredNodes.Clear()
+    End Sub
+
+    Public Sub ResetTreeNodeColor(mNode As TreeNode)
+        For i = g_mPreviousSelectedColoredNodes.Count - 1 To 0 Step -1
+            Dim mNodePair = g_mPreviousSelectedColoredNodes(i)
+
+            If (mNodePair.Item1.Name <> mNode.Name) Then
+                Continue For
+            End If
+
+            mNodePair.Item1.BackColor = mNodePair.Item2
+            mNodePair.Item1.ForeColor = mNodePair.Item3
+
+            g_mPreviousSelectedColoredNodes.RemoveAt(i)
+        Next
+    End Sub
+
+    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Image, mMainImageInfo As ClassImageTreeNode, mSecondImageInfo As ClassImageTreeNode, iDifferenceAlpha As Single)
+        SetPreviewImage(mImageControl,
+                        mImage,
+                        If(mMainImageInfo Is Nothing, New ClassScanner.STRUC_IMAGE_INFO(), mMainImageInfo.m_ImageInfo),
+                        If(mSecondImageInfo Is Nothing, New ClassScanner.STRUC_IMAGE_INFO(), mSecondImageInfo.m_ImageInfo),
+                        iDifferenceAlpha)
+    End Sub
+
+    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Image, mMainImageInfo As ClassScanner.STRUC_IMAGE_INFO, mSecondImageInfo As ClassScanner.STRUC_IMAGE_INFO, iDifferenceAlpha As Single)
+        If (mImageControl.Image IsNot Nothing) Then
+            mImageControl.Image.Dispose()
+
+            mImageControl.Image = Nothing
+            mImageControl.Tag = Nothing
+        End If
+
+        If (mImage Is Nothing) Then
+            Return
+        End If
+
+        If (Not mMainImageInfo.bIsValid) Then
+            Return
+        End If
+
+        ' Copy for preview
+        Dim mPreviewImage As Image = New Bitmap(mImage)
+        If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
+            DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
+        End If
+
+        mImageControl.Image = mPreviewImage
+        mImageControl.Tag = mMainImageInfo.sFile
+    End Sub
+
+    Public Sub SetTreeNodeColor(sFile As String, mBackColor As Color, mForeColor As Color)
+        Dim mFoundNodes = ClassTreeViewColumns_Images.m_TreeView.Nodes.Find(sFile.ToLowerInvariant, True)
+
+        For Each mNode As TreeNode In mFoundNodes
+            SetTreeNodeColor(mNode, mBackColor, mForeColor, True)
+        Next
+    End Sub
+
+    Public Sub SetTreeNodeColor(mNode As TreeNode, mBackColor As Color, mForeColor As Color, bIgnoreSelected As Boolean)
+        If (bIgnoreSelected AndAlso mNode.IsSelected) Then
+            Return
+        End If
+
+        g_mPreviousSelectedColoredNodes.Add(New Tuple(Of TreeNode, Color, Color)(mNode, mNode.BackColor, mNode.ForeColor))
+        mNode.BackColor = mBackColor
+        mNode.ForeColor = mForeColor
+    End Sub
+
+    Private Sub Button_Select_Click(sender As Object, e As EventArgs) Handles Button_Select.Click
+        Try
+            If (g_ClassScanner Is Nothing OrElse Not g_ClassScanner.m_Scanning) Then
+                Dim sDirectory As String
+                Dim bIncludeSubDirectories As Boolean = CheckBox_CheckSubDirectorys.Checked
+                Dim iMaxImageDiff As Integer = CInt(NumericUpDown_MaxImageDiff.Value)
+                Dim iThreads As Integer = CInt(NumericUpDown_Threads.Value)
+                Dim iThumbSize As Integer = DirectCast(ComboBox_HashingSize.SelectedItem, STRUC_HASHING_SIZE_ITEM).iSize
+                Dim iHashingMethod As ClassScanner.ENUM_HASHING_METHOD = DirectCast(ComboBox_HashingMethod.SelectedItem, STRUC_HASHING_METHOD_ITEM).iMethod
+                Dim bHighQualityHashing As Boolean = (ComboBox_HashingQuality.SelectedIndex = 0)
+                Dim bUseCaching As Boolean = CheckBox_Caching.Checked
+                Dim iMaxFileSize As Long = CLng(NumericUpDown_FileMaxSize.Value) * 1024 * 1024
+
+                Using i As New SaveFileDialog
+                    i.FileName = "Select folder..."
+                    i.OverwritePrompt = False
+
+                    If (i.ShowDialog = DialogResult.OK) Then
+                        sDirectory = IO.Path.GetDirectoryName(i.FileName)
+                        TextBox_Path.Text = sDirectory
+                    Else
+                        Return
+                    End If
+                End Using
+
+                If (iHashingMethod = ClassScanner.ENUM_HASHING_METHOD.SHA256) Then
+                    iThumbSize = CInt(Math.Sqrt(256))
+                    iMaxImageDiff = 100
+                End If
+
+                g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching, iMaxFileSize)
+                g_ClassScanner.Start()
+            Else
+                g_ClassScanner.Abort()
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub CleanUp()
+        RemoveHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
+        RemoveHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
+
+        For Each mThread In g_mImageQualityThreads
+            SyncLock mThread.Key
+                mThread.Value.Abort()
+            End SyncLock
+        Next
+        For Each mThread In g_mImageQualityThreads
+            mThread.Value.Join()
+        Next
+
+        For Each mThread In g_mImageResolutionThreads
+            SyncLock mThread.Key
+                mThread.Value.Abort()
+            End SyncLock
+        Next
+        For Each mThread In g_mImageResolutionThreads
+            mThread.Value.Join()
+        Next
+
+        If (g_ClassScanner IsNot Nothing) Then
+            g_ClassScanner.Abort()
+            g_ClassScanner.Join()
+            g_ClassScanner = Nothing
+        End If
+
+        If (PictureBox_ImageAPreview.Image IsNot Nothing) Then
+            PictureBox_ImageAPreview.Image.Dispose()
+
+            PictureBox_ImageAPreview.Image = Nothing
+            PictureBox_ImageAPreview.Tag = Nothing
+        End If
+
+        If (PictureBox_ImageBPreview.Image IsNot Nothing) Then
+            PictureBox_ImageBPreview.Image.Dispose()
+
+            PictureBox_ImageBPreview.Image = Nothing
+            PictureBox_ImageBPreview.Tag = Nothing
+        End If
+
+        Dim mHasher As New ClassHasher.ClassVideoGdi
+        For Each sFile In mHasher.GetCachedTempFiles()
+            Try
+                ' Just in case
+                If (Not sFile.StartsWith(IO.Path.GetTempPath, StringComparison.InvariantCultureIgnoreCase)) Then
+                    Continue For
+                End If
+
+                IO.File.Delete(sFile)
+            Catch ex As Exception
+            End Try
+        Next
+    End Sub
+
     Private Sub ComboBox_HashingMethod_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ComboBox_HashingMethod.SelectedIndexChanged
         Select Case (ComboBox_HashingMethod.SelectedIndex)
             Case ClassScanner.ENUM_HASHING_METHOD.SHA256
@@ -135,125 +314,46 @@
         End Select
     End Sub
 
-    Private Sub TreeView_NodeMouseDoubleClick(sender As Object, e As TreeNodeMouseClickEventArgs)
-        Try
-            If (e.Node Is Nothing) Then
-                Return
-            End If
+    Private Sub DrawImageDifferenceFromHash(mImage As Image, iHashA As Byte(), iHashB As Byte(), iAlpha As Single)
+        Dim iThumbSizeA As Integer = CInt(Math.Sqrt(iHashA.Length))
+        Dim iThumbSizeB As Integer = CInt(Math.Sqrt(iHashB.Length))
 
-            Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
-            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                Return
-            End If
-
-            Process.Start(mImageTreeNode.m_ImageInfo.sFile)
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
-    Private Sub TreeView_AfterNode(sender As Object, e As TreeViewEventArgs)
-        Try
-            ShowPreviewFromNode(e.Node)
-
-            If (ToolStripMenuItem_CalcQualitySelected.Checked) Then
-                If (e.Node IsNot Nothing) Then
-                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
-                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                        RunImageQuality(mImageTreeNode, False)
-                    End If
-                End If
-            End If
-
-            If (ToolStripMenuItem_CalcResSelected.Checked) Then
-                If (e.Node IsNot Nothing) Then
-                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
-                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                        RunImageResolution(mImageTreeNode, False)
-                    End If
-                End If
-            End If
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
-    Private Sub ShowPreviewFromNode(mSelectedNode As TreeNode)
-        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-        Dim mFileNode = DirectCast(mSelectedNode, ClassImageTreeNode)
-        Dim mParentFileNode = DirectCast(mFileNode.Parent, ClassImageTreeNode)
-
-        Dim iDifferenceAlpha As Single = DirectCast(ToolStripComboBox_ShowDiffPreview.SelectedItem, STRUC_DIFF_MARKING_ITEM).iAlpha
-
-        ResetTreeNodeColor()
-
-        If (mFileNode Is Nothing) Then
+        If (iHashA.Length <> iHashB.Length) Then
             Return
         End If
 
-        SetTreeNodeColor(mFileNode, Color.FromKnownColor(KnownColor.Highlight), Color.FromKnownColor(KnownColor.HighlightText), False)
-
-        Dim mHasersList As New List(Of ClassHasher.IImageHasher)
-        mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
-        mHasersList.Add(New ClassHasher.ClassSkia)
-        mHasersList.Add(New ClassHasher.ClassMagick)
-        mHasersList.Add(New ClassHasher.ClassGdi)
-
-        ' Show preview 
-        If (mFileNode IsNot Nothing) Then
-            SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen), Color.FromKnownColor(KnownColor.Black))
-
-            If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
-                Dim mImageA As Image = Nothing
-
-                Try
-                    For Each mHasher In mHasersList
-                        If (mHasher.TryGetImage(mFileNode.m_ImageInfo.sFile, mImageA)) Then
-                            Exit For
-                        End If
-                    Next
-
-                    SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
-                Finally
-                    If (mImageA IsNot Nothing) Then
-                        mImageA.Dispose()
-                        mImageA = Nothing
-                    End If
-                End Try
-
-            Else
-                SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-            End If
-        Else
-            SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
+        If ((iThumbSizeA * iThumbSizeA) <> iHashA.Length) Then
+            Return
         End If
 
-        If (mParentFileNode IsNot Nothing) Then
-            SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow), Color.FromKnownColor(KnownColor.Black), True)
+        If ((iThumbSizeB * iThumbSizeB) <> iHashB.Length) Then
+            Return
+        End If
 
-            If (IO.File.Exists(mParentFileNode.m_ImageInfo.sFile)) Then
-                Dim mImageB As Image = Nothing
+        Dim iBlockWidth As Single = CSng(mImage.Width / iThumbSizeA)
+        Dim iBlockHeight As Single = CSng(mImage.Height / iThumbSizeA)
 
-                Try
-                    For Each mHasher In mHasersList
-                        If (mHasher.TryGetImage(mParentFileNode.m_ImageInfo.sFile, mImageB)) Then
-                            Exit For
+        SyncLock ClassHelpers.ClassImage.g_mGdiLock
+            Using mG As Graphics = Graphics.FromImage(mImage)
+                Using mBrush As New SolidBrush(Color.FromArgb(CInt(iAlpha * 255), 255, 0, 0))
+                    For i = 0 To iHashA.Length - 1
+                        If (iHashA(i) <> iHashB(i)) Then
+                            Dim iRow As Integer = (i \ iThumbSizeA)
+                            Dim iCol As Integer = (i Mod iThumbSizeA)
+
+                            Dim iX As Single = (iCol * iBlockWidth)
+                            Dim iY As Single = (iRow * iBlockHeight)
+
+                            mG.FillRectangle(mBrush, iX, iY, iBlockWidth, iBlockHeight)
                         End If
                     Next
+                End Using
+            End Using
+        End SyncLock
+    End Sub
 
-                    SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
-                Finally
-                    If (mImageB IsNot Nothing) Then
-                        mImageB.Dispose()
-                        mImageB = Nothing
-                    End If
-                End Try
-            Else
-                SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-            End If
-        Else
-            SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-        End If
+    Private Sub FormMain_FormClosed(sender As Object, e As FormClosedEventArgs) Handles Me.FormClosed
+        CleanUp()
     End Sub
 
     Private Sub LinkLabel_CacheClear_LinkClicked(sender As Object, e As LinkLabelLinkClickedEventArgs) Handles LinkLabel_CacheClear.LinkClicked
@@ -298,46 +398,6 @@
 
             IO.File.Delete(sFiles(i))
         Next
-    End Sub
-
-    Private Sub Button_Select_Click(sender As Object, e As EventArgs) Handles Button_Select.Click
-        Try
-            If (g_ClassScanner Is Nothing OrElse Not g_ClassScanner.m_Scanning) Then
-                Dim sDirectory As String
-                Dim bIncludeSubDirectories As Boolean = CheckBox_CheckSubDirectorys.Checked
-                Dim iMaxImageDiff As Integer = CInt(NumericUpDown_MaxImageDiff.Value)
-                Dim iThreads As Integer = CInt(NumericUpDown_Threads.Value)
-                Dim iThumbSize As Integer = DirectCast(ComboBox_HashingSize.SelectedItem, STRUC_HASHING_SIZE_ITEM).iSize
-                Dim iHashingMethod As ClassScanner.ENUM_HASHING_METHOD = DirectCast(ComboBox_HashingMethod.SelectedItem, STRUC_HASHING_METHOD_ITEM).iMethod
-                Dim bHighQualityHashing As Boolean = (ComboBox_HashingQuality.SelectedIndex = 0)
-                Dim bUseCaching As Boolean = CheckBox_Caching.Checked
-                Dim iMaxFileSize As Long = CLng(NumericUpDown_FileMaxSize.Value) * 1024 * 1024
-
-                Using i As New SaveFileDialog
-                    i.FileName = "Select folder..."
-                    i.OverwritePrompt = False
-
-                    If (i.ShowDialog = DialogResult.OK) Then
-                        sDirectory = IO.Path.GetDirectoryName(i.FileName)
-                        TextBox_Path.Text = sDirectory
-                    Else
-                        Return
-                    End If
-                End Using
-
-                If (iHashingMethod = ClassScanner.ENUM_HASHING_METHOD.SHA256) Then
-                    iThumbSize = CInt(Math.Sqrt(256))
-                    iMaxImageDiff = 100
-                End If
-
-                g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching, iMaxFileSize)
-                g_ClassScanner.Start()
-            Else
-                g_ClassScanner.Abort()
-            End If
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
     End Sub
 
     Private Sub PictureBox_ImageAPreview_Click(sender As Object, e As EventArgs) Handles PictureBox_ImageAPreview.Click
@@ -396,119 +456,95 @@
         End Try
     End Sub
 
-    Private Sub ToolStripMenuItem_Open_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_Open.Click
-        Try
-            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+    Private Sub RunImageQuality(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
+        Dim sFile As String = mImageNode.m_ImageInfo.sFile
+        Dim mSafeRegionLock As New Object
 
-            If (mTreeView.SelectedNode Is Nothing) Then
+        If (Not bForceCalculation) Then
+            Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+            If (Not String.IsNullOrEmpty(sColumnText(3))) Then
                 Return
             End If
-
-            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                Return
-            End If
-
-            Process.Start(mImageTreeNode.m_ImageInfo.sFile)
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
-    Private Sub ToolStripMenuItem_OpenExplorer_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_OpenExplorer.Click
-        Try
-            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-
-            If (mTreeView.SelectedNode Is Nothing) Then
-                Return
-            End If
-
-            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                Return
-            End If
-
-            Process.Start("explorer.exe", String.Format("/select,""{0}""", mImageTreeNode.m_ImageInfo.sFile))
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
-    Private Sub ToolStripMenuItem_Remove_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_Remove.Click
-        Try
-            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-
-            If (mTreeView.SelectedNode Is Nothing) Then
-                Return
-            End If
-
-            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                Return
-            End If
-
-            If (MessageBox.Show(String.Format("Do you want to delete {0}?", mImageTreeNode.m_ImageInfo.sFile), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
-                Return
-            End If
-
-            Dim mDuplicateNodes = mTreeView.Nodes.Find(mImageTreeNode.m_ImageInfo.sFile.ToLowerInvariant, True)
-            If (mDuplicateNodes.Length > 1) Then
-                If (MessageBox.Show(String.Format("File {0} has {1} more entries. Do you want to continue?", mImageTreeNode.m_ImageInfo.sFile, mDuplicateNodes.Length - 1), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
-                    Return
-                End If
-            End If
-
-            My.Computer.FileSystem.DeleteFile(mImageTreeNode.m_ImageInfo.sFile, FileIO.UIOption.OnlyErrorDialogs, FileIO.RecycleOption.SendToRecycleBin)
-
-            'Remove all nodes using this file
-            For i = 0 To mDuplicateNodes.Length - 1
-                Dim mNode = mDuplicateNodes(i)
-
-                ResetTreeNodeColor(mNode)
-                mNode.BackColor = Color.FromKnownColor(KnownColor.PaleVioletRed)
-            Next
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
-    Private Sub SelectedOnlyToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedOnlyToolStripMenuItem.Click
-        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-
-        If (mTreeView.SelectedNode Is Nothing) Then
-            Return
         End If
 
-        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-            Return
-        End If
+        Dim mThread As New Threading.Thread(
+            Sub()
+                Try
+                    Me.BeginInvoke(Sub()
+                                       Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-        RunImageQuality(mImageTreeNode, True)
-    End Sub
+                                       sColumnText(3) = "Calculating..."
 
-    Private Sub SelectedParentNodesToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedParentNodesToolStripMenuItem.Click
-        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+                                       mImageNode.Tag = sColumnText
 
-        If (mTreeView.SelectedNode Is Nothing) Then
-            Return
-        End If
+                                       If (mImageNode.TreeView IsNot Nothing) Then
+                                           mImageNode.TreeView.Invalidate()
+                                       End If
+                                   End Sub)
 
-        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-            Return
-        End If
+                    Dim mHasersList As New List(Of ClassHasher.IImageHasher)
+                    mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
+                    mHasersList.Add(New ClassHasher.ClassSkia)
+                    mHasersList.Add(New ClassHasher.ClassMagick)
+                    mHasersList.Add(New ClassHasher.ClassGdi)
 
-        Dim mRootNode = ClassHelpers.ClassTreeNodes.GetRootNode(mImageTreeNode)
-        If (mRootNode Is Nothing) Then
-            Return
-        End If
+                    Dim mImage As Image = Nothing
+                    Try
+                        For Each mHasher In mHasersList
+                            SyncLock mSafeRegionLock
+                                If (mHasher.TryGetImage(mImageNode.m_ImageInfo.sFile, mImage)) Then
+                                    Exit For
+                                End If
+                            End SyncLock
+                        Next
 
-        Dim mNodeList As New List(Of TreeNode)
-        ClassHelpers.ClassTreeNodes.GetNodeChildren(mRootNode, mNodeList)
-        For Each mNode As ClassImageTreeNode In mNodeList
-            RunImageQuality(mNode, True)
+                        If (mImage Is Nothing) Then
+                            Return
+                        End If
+
+                        Dim iImageScore As Double = ClassHelpers.ClassImage.CalculateImageQualityScore(New Bitmap(mImage))
+
+                        Me.BeginInvoke(Sub()
+                                           Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                           sColumnText(3) = CStr(CInt(iImageScore))
+
+                                           mImageNode.Tag = sColumnText
+
+                                           If (mImageNode.TreeView IsNot Nothing) Then
+                                               mImageNode.TreeView.Invalidate()
+                                           End If
+                                       End Sub)
+                    Finally
+                        If (mImage IsNot Nothing) Then
+                            mImage.Dispose()
+                            mImage = Nothing
+                        End If
+                    End Try
+
+                    SyncLock mSafeRegionLock
+
+                    End SyncLock
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                End Try
+            End Sub)
+        mThread.IsBackground = True
+        mThread.Start()
+
+        ' Cleanup
+        For i = g_mImageQualityThreads.Count - 1 To 0 Step -1
+            If (g_mImageQualityThreads(i).Value.IsAlive) Then
+                Continue For
+            End If
+
+            g_mImageQualityThreads.RemoveAt(i)
         Next
+
+        ' Add to list
+        g_mImageQualityThreads.Add(New KeyValuePair(Of Object, Threading.Thread)(mSafeRegionLock, mThread))
     End Sub
 
     Private Sub RunImageResolution(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
@@ -605,95 +641,120 @@
         g_mImageResolutionThreads.Add(New KeyValuePair(Of Object, Threading.Thread)(mSafeRegionLock, mThread))
     End Sub
 
-    Private Sub RunImageQuality(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
-        Dim sFile As String = mImageNode.m_ImageInfo.sFile
-        Dim mSafeRegionLock As New Object
+    Private Sub SelectedOnlyToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedOnlyToolStripMenuItem.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
 
-        If (Not bForceCalculation) Then
-            Dim sColumnText As String() = CType(mImageNode.Tag, String())
-
-            If (Not String.IsNullOrEmpty(sColumnText(3))) Then
-                Return
-            End If
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
         End If
 
-        Dim mThread As New Threading.Thread(
-            Sub()
-                Try
-                    Me.BeginInvoke(Sub()
-                                       Dim sColumnText As String() = CType(mImageNode.Tag, String())
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
 
-                                       sColumnText(3) = "Calculating..."
+        RunImageQuality(mImageTreeNode, True)
+    End Sub
 
-                                       mImageNode.Tag = sColumnText
+    Private Sub SelectedParentNodesToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedParentNodesToolStripMenuItem.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
 
-                                       If (mImageNode.TreeView IsNot Nothing) Then
-                                           mImageNode.TreeView.Invalidate()
-                                       End If
-                                   End Sub)
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
 
-                    Dim mHasersList As New List(Of ClassHasher.IImageHasher)
-                    mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
-                    mHasersList.Add(New ClassHasher.ClassSkia)
-                    mHasersList.Add(New ClassHasher.ClassMagick)
-                    mHasersList.Add(New ClassHasher.ClassGdi)
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
 
-                    Dim mImage As Image = Nothing
-                    Try
-                        For Each mHasher In mHasersList
-                            SyncLock mSafeRegionLock
-                                If (mHasher.TryGetImage(mImageNode.m_ImageInfo.sFile, mImage)) Then
-                                    Exit For
-                                End If
-                            End SyncLock
-                        Next
+        Dim mRootNode = ClassHelpers.ClassTreeNodes.GetRootNode(mImageTreeNode)
+        If (mRootNode Is Nothing) Then
+            Return
+        End If
 
-                        If (mImage Is Nothing) Then
-                            Return
-                        End If
-
-                        Dim iImageScore As Double = ClassHelpers.ClassImage.CalculateImageQualityScore(New Bitmap(mImage))
-
-                        Me.BeginInvoke(Sub()
-                                           Dim sColumnText As String() = CType(mImageNode.Tag, String())
-
-                                           sColumnText(3) = CStr(CInt(iImageScore))
-
-                                           mImageNode.Tag = sColumnText
-
-                                           If (mImageNode.TreeView IsNot Nothing) Then
-                                               mImageNode.TreeView.Invalidate()
-                                           End If
-                                       End Sub)
-                    Finally
-                        If (mImage IsNot Nothing) Then
-                            mImage.Dispose()
-                            mImage = Nothing
-                        End If
-                    End Try
-
-                    SyncLock mSafeRegionLock
-
-                    End SyncLock
-                Catch ex As Threading.ThreadAbortException
-                    Throw
-                Catch ex As Exception
-                End Try
-            End Sub)
-        mThread.IsBackground = True
-        mThread.Start()
-
-        ' Cleanup
-        For i = g_mImageQualityThreads.Count - 1 To 0 Step -1
-            If (g_mImageQualityThreads(i).Value.IsAlive) Then
-                Continue For
-            End If
-
-            g_mImageQualityThreads.RemoveAt(i)
+        Dim mNodeList As New List(Of TreeNode)
+        ClassHelpers.ClassTreeNodes.GetNodeChildren(mRootNode, mNodeList)
+        For Each mNode As ClassImageTreeNode In mNodeList
+            RunImageQuality(mNode, True)
         Next
+    End Sub
 
-        ' Add to list
-        g_mImageQualityThreads.Add(New KeyValuePair(Of Object, Threading.Thread)(mSafeRegionLock, mThread))
+    Private Sub ShowPreviewFromNode(mSelectedNode As TreeNode)
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+        Dim mFileNode = DirectCast(mSelectedNode, ClassImageTreeNode)
+        Dim mParentFileNode = DirectCast(mFileNode.Parent, ClassImageTreeNode)
+
+        Dim iDifferenceAlpha As Single = DirectCast(ToolStripComboBox_ShowDiffPreview.SelectedItem, STRUC_DIFF_MARKING_ITEM).iAlpha
+
+        ResetTreeNodeColor()
+
+        If (mFileNode Is Nothing) Then
+            Return
+        End If
+
+        SetTreeNodeColor(mFileNode, Color.FromKnownColor(KnownColor.Highlight), Color.FromKnownColor(KnownColor.HighlightText), False)
+
+        Dim mHasersList As New List(Of ClassHasher.IImageHasher)
+        mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
+        mHasersList.Add(New ClassHasher.ClassSkia)
+        mHasersList.Add(New ClassHasher.ClassMagick)
+        mHasersList.Add(New ClassHasher.ClassGdi)
+
+        ' Show preview
+        If (mFileNode IsNot Nothing) Then
+            SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen), Color.FromKnownColor(KnownColor.Black))
+
+            If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
+                Dim mImageA As Image = Nothing
+
+                Try
+                    For Each mHasher In mHasersList
+                        If (mHasher.TryGetImage(mFileNode.m_ImageInfo.sFile, mImageA)) Then
+                            Exit For
+                        End If
+                    Next
+
+                    SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
+                Finally
+                    If (mImageA IsNot Nothing) Then
+                        mImageA.Dispose()
+                        mImageA = Nothing
+                    End If
+                End Try
+            Else
+                SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
+            End If
+        Else
+            SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
+        End If
+
+        If (mParentFileNode IsNot Nothing) Then
+            SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow), Color.FromKnownColor(KnownColor.Black), True)
+
+            If (IO.File.Exists(mParentFileNode.m_ImageInfo.sFile)) Then
+                Dim mImageB As Image = Nothing
+
+                Try
+                    For Each mHasher In mHasersList
+                        If (mHasher.TryGetImage(mParentFileNode.m_ImageInfo.sFile, mImageB)) Then
+                            Exit For
+                        End If
+                    Next
+
+                    SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
+                Finally
+                    If (mImageB IsNot Nothing) Then
+                        mImageB.Dispose()
+                        mImageB = Nothing
+                    End If
+                End Try
+            Else
+                SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
+            End If
+        Else
+            SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
+        End If
     End Sub
 
     Private Sub ToolStripComboBox_ShowDiffPreview_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ToolStripComboBox_ShowDiffPreview.SelectedIndexChanged
@@ -708,199 +769,6 @@
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
-    End Sub
-
-    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Image, mMainImageInfo As ClassImageTreeNode, mSecondImageInfo As ClassImageTreeNode, iDifferenceAlpha As Single)
-        SetPreviewImage(mImageControl,
-                        mImage,
-                        If(mMainImageInfo Is Nothing, New ClassScanner.STRUC_IMAGE_INFO(), mMainImageInfo.m_ImageInfo),
-                        If(mSecondImageInfo Is Nothing, New ClassScanner.STRUC_IMAGE_INFO(), mSecondImageInfo.m_ImageInfo),
-                        iDifferenceAlpha)
-    End Sub
-
-    Public Sub SetPreviewImage(mImageControl As PictureBox, mImage As Image, mMainImageInfo As ClassScanner.STRUC_IMAGE_INFO, mSecondImageInfo As ClassScanner.STRUC_IMAGE_INFO, iDifferenceAlpha As Single)
-        If (mImageControl.Image IsNot Nothing) Then
-            mImageControl.Image.Dispose()
-
-            mImageControl.Image = Nothing
-            mImageControl.Tag = Nothing
-        End If
-
-        If (mImage Is Nothing) Then
-            Return
-        End If
-
-        If (Not mMainImageInfo.bIsValid) Then
-            Return
-        End If
-
-        ' Copy for preview
-        Dim mPreviewImage As Image = New Bitmap(mImage)
-        If (iDifferenceAlpha > 0.0F AndAlso mSecondImageInfo.bIsValid) Then
-            DrawImageDifferenceFromHash(mPreviewImage, mMainImageInfo.iHash, mSecondImageInfo.iHash, iDifferenceAlpha)
-        End If
-
-        mImageControl.Image = mPreviewImage
-        mImageControl.Tag = mMainImageInfo.sFile
-    End Sub
-
-    Private Sub DrawImageDifferenceFromHash(mImage As Image, iHashA As Byte(), iHashB As Byte(), iAlpha As Single)
-        Dim iThumbSizeA As Integer = CInt(Math.Sqrt(iHashA.Length))
-        Dim iThumbSizeB As Integer = CInt(Math.Sqrt(iHashB.Length))
-
-        If (iHashA.Length <> iHashB.Length) Then
-            Return
-        End If
-
-        If ((iThumbSizeA * iThumbSizeA) <> iHashA.Length) Then
-            Return
-        End If
-
-        If ((iThumbSizeB * iThumbSizeB) <> iHashB.Length) Then
-            Return
-        End If
-
-        Dim iBlockWidth As Single = CSng(mImage.Width / iThumbSizeA)
-        Dim iBlockHeight As Single = CSng(mImage.Height / iThumbSizeA)
-
-        SyncLock ClassHelpers.ClassImage.g_mGdiLock
-            Using mG As Graphics = Graphics.FromImage(mImage)
-                Using mBrush As New SolidBrush(Color.FromArgb(CInt(iAlpha * 255), 255, 0, 0))
-                    For i = 0 To iHashA.Length - 1
-                        If (iHashA(i) <> iHashB(i)) Then
-                            Dim iRow As Integer = (i \ iThumbSizeA)
-                            Dim iCol As Integer = (i Mod iThumbSizeA)
-
-                            Dim iX As Single = (iCol * iBlockWidth)
-                            Dim iY As Single = (iRow * iBlockHeight)
-
-                            mG.FillRectangle(mBrush, iX, iY, iBlockWidth, iBlockHeight)
-                        End If
-                    Next
-                End Using
-            End Using
-        End SyncLock
-    End Sub
-
-    Private g_mPreviousSelectedColoredNodes As New List(Of Tuple(Of TreeNode, Color, Color))
-    Public Sub ResetTreeNodeColor()
-        For Each mNodePair As Tuple(Of TreeNode, Color, Color) In g_mPreviousSelectedColoredNodes
-            If (mNodePair.Item1 Is Nothing) Then
-                Continue For
-            End If
-
-            mNodePair.Item1.BackColor = mNodePair.Item2
-            mNodePair.Item1.ForeColor = mNodePair.Item3
-        Next
-        g_mPreviousSelectedColoredNodes.Clear()
-    End Sub
-
-    Public Sub ResetTreeNodeColor(mNode As TreeNode)
-        For i = g_mPreviousSelectedColoredNodes.Count - 1 To 0 Step -1
-            Dim mNodePair = g_mPreviousSelectedColoredNodes(i)
-
-            If (mNodePair.Item1.Name <> mNode.Name) Then
-                Continue For
-            End If
-
-            mNodePair.Item1.BackColor = mNodePair.Item2
-            mNodePair.Item1.ForeColor = mNodePair.Item3
-
-            g_mPreviousSelectedColoredNodes.RemoveAt(i)
-        Next
-    End Sub
-
-    Public Sub SetTreeNodeColor(sFile As String, mBackColor As Color, mForeColor As Color)
-        Dim mFoundNodes = ClassTreeViewColumns_Images.m_TreeView.Nodes.Find(sFile.ToLowerInvariant, True)
-
-        For Each mNode As TreeNode In mFoundNodes
-            SetTreeNodeColor(mNode, mBackColor, mForeColor, True)
-        Next
-    End Sub
-
-    Public Sub SetTreeNodeColor(mNode As TreeNode, mBackColor As Color, mForeColor As Color, bIgnoreSelected As Boolean)
-        If (bIgnoreSelected AndAlso mNode.IsSelected) Then
-            Return
-        End If
-
-        g_mPreviousSelectedColoredNodes.Add(New Tuple(Of TreeNode, Color, Color)(mNode, mNode.BackColor, mNode.ForeColor))
-        mNode.BackColor = mBackColor
-        mNode.ForeColor = mForeColor
-    End Sub
-
-    Private Sub FormMain_FormClosed(sender As Object, e As FormClosedEventArgs) Handles Me.FormClosed
-        CleanUp()
-    End Sub
-
-    Private Sub CleanUp()
-        RemoveHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
-        RemoveHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
-
-        For Each mThread In g_mImageQualityThreads
-            SyncLock mThread.Key
-                mThread.Value.Abort()
-            End SyncLock
-        Next
-        For Each mThread In g_mImageQualityThreads
-            mThread.Value.Join()
-        Next
-
-        For Each mThread In g_mImageResolutionThreads
-            SyncLock mThread.Key
-                mThread.Value.Abort()
-            End SyncLock
-        Next
-        For Each mThread In g_mImageResolutionThreads
-            mThread.Value.Join()
-        Next
-
-        If (g_ClassScanner IsNot Nothing) Then
-            g_ClassScanner.Abort()
-            g_ClassScanner.Join()
-            g_ClassScanner = Nothing
-        End If
-
-        If (PictureBox_ImageAPreview.Image IsNot Nothing) Then
-            PictureBox_ImageAPreview.Image.Dispose()
-
-            PictureBox_ImageAPreview.Image = Nothing
-            PictureBox_ImageAPreview.Tag = Nothing
-        End If
-
-        If (PictureBox_ImageBPreview.Image IsNot Nothing) Then
-            PictureBox_ImageBPreview.Image.Dispose()
-
-            PictureBox_ImageBPreview.Image = Nothing
-            PictureBox_ImageBPreview.Tag = Nothing
-        End If
-
-        Dim mHasher As New ClassHasher.ClassVideoGdi
-        For Each sFile In mHasher.GetCachedTempFiles()
-            Try
-                ' Just in case
-                If (Not sFile.StartsWith(IO.Path.GetTempPath, StringComparison.InvariantCultureIgnoreCase)) Then
-                    Continue For
-                End If
-
-                IO.File.Delete(sFile)
-            Catch ex As Exception
-            End Try
-        Next
-    End Sub
-
-    Private Sub ToolStripMenuItem_CalcResNodeOnly_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcResNodeOnly.Click
-        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-
-        If (mTreeView.SelectedNode Is Nothing) Then
-            Return
-        End If
-
-        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-            Return
-        End If
-
-        RunImageResolution(mImageTreeNode, True)
     End Sub
 
     Private Sub ToolStripMenuItem_CalcResNodeAll_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcResNodeAll.Click
@@ -926,4 +794,139 @@
             RunImageResolution(mNode, True)
         Next
     End Sub
+
+    Private Sub ToolStripMenuItem_CalcResNodeOnly_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcResNodeOnly.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        RunImageResolution(mImageTreeNode, True)
+    End Sub
+
+    Private Sub ToolStripMenuItem_Open_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_Open.Click
+        Try
+            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+            If (mTreeView.SelectedNode Is Nothing) Then
+                Return
+            End If
+
+            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                Return
+            End If
+
+            Process.Start(mImageTreeNode.m_ImageInfo.sFile)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub ToolStripMenuItem_OpenExplorer_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_OpenExplorer.Click
+        Try
+            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+            If (mTreeView.SelectedNode Is Nothing) Then
+                Return
+            End If
+
+            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                Return
+            End If
+
+            Process.Start("explorer.exe", String.Format("/select,""{0}""", mImageTreeNode.m_ImageInfo.sFile))
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub ToolStripMenuItem_Remove_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_Remove.Click
+        Try
+            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+            If (mTreeView.SelectedNode Is Nothing) Then
+                Return
+            End If
+
+            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                Return
+            End If
+
+            If (MessageBox.Show(String.Format("Do you want to delete {0}?", mImageTreeNode.m_ImageInfo.sFile), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
+                Return
+            End If
+
+            Dim mDuplicateNodes = mTreeView.Nodes.Find(mImageTreeNode.m_ImageInfo.sFile.ToLowerInvariant, True)
+            If (mDuplicateNodes.Length > 1) Then
+                If (MessageBox.Show(String.Format("File {0} has {1} more entries. Do you want to continue?", mImageTreeNode.m_ImageInfo.sFile, mDuplicateNodes.Length - 1), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
+                    Return
+                End If
+            End If
+
+            My.Computer.FileSystem.DeleteFile(mImageTreeNode.m_ImageInfo.sFile, FileIO.UIOption.OnlyErrorDialogs, FileIO.RecycleOption.SendToRecycleBin)
+
+            'Remove all nodes using this file
+            For i = 0 To mDuplicateNodes.Length - 1
+                Dim mNode = mDuplicateNodes(i)
+
+                ResetTreeNodeColor(mNode)
+                mNode.BackColor = Color.FromKnownColor(KnownColor.PaleVioletRed)
+            Next
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub TreeView_AfterNode(sender As Object, e As TreeViewEventArgs)
+        Try
+            ShowPreviewFromNode(e.Node)
+
+            If (ToolStripMenuItem_CalcQualitySelected.Checked) Then
+                If (e.Node IsNot Nothing) Then
+                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
+                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                        RunImageQuality(mImageTreeNode, False)
+                    End If
+                End If
+            End If
+
+            If (ToolStripMenuItem_CalcResSelected.Checked) Then
+                If (e.Node IsNot Nothing) Then
+                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
+                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                        RunImageResolution(mImageTreeNode, False)
+                    End If
+                End If
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub TreeView_NodeMouseDoubleClick(sender As Object, e As TreeNodeMouseClickEventArgs)
+        Try
+            If (e.Node Is Nothing) Then
+                Return
+            End If
+
+            Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
+            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                Return
+            End If
+
+            Process.Start(mImageTreeNode.m_ImageInfo.sFile)
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
 End Class

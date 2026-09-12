@@ -1,20 +1,21 @@
 ﻿Public Class UCFullPreview
-    Private g_mClassImageControl As ClassImageControl = Nothing
-
-    Private g_mImages As New List(Of STRUC_IMAGE_INFO_ITEM)
-    Private g_iImageIndex As Integer = 0
-
-    Private g_bInit As Boolean = False
 
     Structure STRUC_IMAGE_INFO_ITEM
-        Dim sFile As String
         Dim mImage As Image
+        Dim sFile As String
 
         Sub New(_File As String, _Image As Image)
             sFile = _File
             mImage = New Bitmap(_Image)
         End Sub
+
     End Structure
+
+    Private g_bInit As Boolean = False
+    Private g_iImageIndex As Integer = 0
+    Private g_mClassImageControl As ClassImageControl = Nothing
+
+    Private g_mImages As New List(Of STRUC_IMAGE_INFO_ITEM)
 
     Public Sub New(_Images As STRUC_IMAGE_INFO_ITEM())
         g_mImages.AddRange(_Images)
@@ -53,6 +54,11 @@
         Me.Dispose()
     End Sub
 
+    Private Sub Button_ImageFitView_Click(sender As Object, e As EventArgs) Handles Button_ImageFitView.Click
+        g_mClassImageControl.FitZoom()
+        g_mClassImageControl.CenterImage()
+    End Sub
+
     Private Sub Button_ImageSwitch_Click(sender As Object, e As EventArgs) Handles Button_ImageSwitch.Click
         If (g_mImages.Count < 1) Then
             g_mClassImageControl.m_Image = Nothing
@@ -65,11 +71,6 @@
         TextBox_File.Text = String.Format("({0}) - {1}", g_iImageIndex, g_mImages(g_iImageIndex).sFile)
     End Sub
 
-    Private Sub Button_ImageFitView_Click(sender As Object, e As EventArgs) Handles Button_ImageFitView.Click
-        g_mClassImageControl.FitZoom()
-        g_mClassImageControl.CenterImage()
-    End Sub
-
     Private Sub Cleanup()
         If (g_mClassImageControl IsNot Nothing) Then
             g_mClassImageControl.Dispose()
@@ -80,6 +81,8 @@
     Class ClassImageControl
         Implements IDisposable
 
+        Private g_bDragging As Boolean = False
+        Private g_iDragPoint As Point
         Private g_mPictureBox As PictureBox
 
         Public Sub New(_Parent As Control)
@@ -105,15 +108,6 @@
             End Set
         End Property
 
-        Public Sub CenterImage()
-            If (g_mPictureBox Is Nothing OrElse g_mPictureBox.IsDisposed) Then
-                Return
-            End If
-
-            g_mPictureBox.Location = New Point(CInt((g_mPictureBox.Parent.ClientSize.Width / 2) - (g_mPictureBox.Width / 2)),
-                                                    CInt((g_mPictureBox.Parent.ClientSize.Height / 2) - (g_mPictureBox.Height / 2)))
-        End Sub
-
         Public Sub AutosizeZoom()
             If (g_mPictureBox Is Nothing OrElse g_mPictureBox.IsDisposed) Then
                 Return
@@ -130,6 +124,15 @@
             Finally
                 g_mPictureBox.ResumeLayout()
             End Try
+        End Sub
+
+        Public Sub CenterImage()
+            If (g_mPictureBox Is Nothing OrElse g_mPictureBox.IsDisposed) Then
+                Return
+            End If
+
+            g_mPictureBox.Location = New Point(CInt((g_mPictureBox.Parent.ClientSize.Width / 2) - (g_mPictureBox.Width / 2)),
+                                                    CInt((g_mPictureBox.Parent.ClientSize.Height / 2) - (g_mPictureBox.Height / 2)))
         End Sub
 
         Public Sub FitZoom()
@@ -168,21 +171,19 @@
 
         End Sub
 
-        'TODO: Fix zoom and remove this
-        Private Function Squere(i As Size) As Size
-            If (i.Width > i.Height) Then
-                i.Height = i.Width
+        Private Sub OnMoveImage(sender As Object, e As MouseEventArgs)
+            If (g_mPictureBox Is Nothing OrElse g_mPictureBox.IsDisposed) Then
+                Return
             End If
 
-            If (i.Height > i.Width) Then
-                i.Width = i.Height
+            If (Not g_bDragging) Then
+                Return
             End If
 
-            Return i
-        End Function
+            g_mPictureBox.Top = g_mPictureBox.Top + e.Y - g_iDragPoint.Y
+            g_mPictureBox.Left = g_mPictureBox.Left + e.X - g_iDragPoint.X
+        End Sub
 
-        Private g_bDragging As Boolean = False
-        Private g_iDragPoint As Point
         Private Sub OnMoveImageBegin(sender As Object, e As MouseEventArgs)
             If (g_mPictureBox Is Nothing OrElse g_mPictureBox.IsDisposed) Then
                 Return
@@ -208,19 +209,6 @@
 
             g_bDragging = False
             g_mPictureBox.Cursor = Cursors.Default
-        End Sub
-
-        Private Sub OnMoveImage(sender As Object, e As MouseEventArgs)
-            If (g_mPictureBox Is Nothing OrElse g_mPictureBox.IsDisposed) Then
-                Return
-            End If
-
-            If (Not g_bDragging) Then
-                Return
-            End If
-
-            g_mPictureBox.Top = g_mPictureBox.Top + e.Y - g_iDragPoint.Y
-            g_mPictureBox.Left = g_mPictureBox.Left + e.X - g_iDragPoint.X
         End Sub
 
         Private Sub OnZoomImage(sender As Object, e As MouseEventArgs)
@@ -252,8 +240,30 @@
             g_mPictureBox.ResumeLayout()
         End Sub
 
+        'TODO: Fix zoom and remove this
+        Private Function Squere(i As Size) As Size
+            If (i.Width > i.Height) Then
+                i.Height = i.Width
+            End If
+
+            If (i.Height > i.Width) Then
+                i.Width = i.Height
+            End If
+
+            Return i
+        End Function
+
 #Region "IDisposable Support"
+
         Private disposedValue As Boolean ' To detect redundant calls
+
+        ' This code added by Visual Basic to correctly implement the disposable pattern.
+        Public Sub Dispose() Implements IDisposable.Dispose
+            ' Do not change this code.  Put cleanup code in Dispose(disposing As Boolean) above.
+            Dispose(True)
+            ' TODO: uncomment the following line if Finalize() is overridden above.
+            ' GC.SuppressFinalize(Me)
+        End Sub
 
         ' IDisposable
         Protected Overridable Sub Dispose(disposing As Boolean)
@@ -289,13 +299,8 @@
         '    MyBase.Finalize()
         'End Sub
 
-        ' This code added by Visual Basic to correctly implement the disposable pattern.
-        Public Sub Dispose() Implements IDisposable.Dispose
-            ' Do not change this code.  Put cleanup code in Dispose(disposing As Boolean) above.
-            Dispose(True)
-            ' TODO: uncomment the following line if Finalize() is overridden above.
-            ' GC.SuppressFinalize(Me)
-        End Sub
 #End Region
+
     End Class
+
 End Class

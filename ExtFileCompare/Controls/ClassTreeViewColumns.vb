@@ -1,9 +1,4 @@
 ﻿Public Class ClassTreeViewColumns
-    Public ReadOnly Property m_TreeView() As TreeView
-        Get
-            Return TreeView1
-        End Get
-    End Property
 
     Public ReadOnly Property m_Columns() As ListView.ColumnHeaderCollection
         Get
@@ -13,14 +8,11 @@
 
     Public Property m_GridView As Boolean
 
-    Private Sub TreeView1_Click(sender As Object, e As MouseEventArgs) Handles TreeView1.MouseClick
-        Dim mTreeNode As TreeNode = TreeView1.GetNodeAt(e.Location)
-        If (mTreeNode Is Nothing) Then
-            Return
-        End If
-
-        TreeView1.SelectedNode = mTreeNode
-    End Sub
+    Public ReadOnly Property m_TreeView() As TreeView
+        Get
+            Return TreeView1
+        End Get
+    End Property
 
     Private Sub ClassTreeViewColumns_Layout(sender As Object, e As EventArgs) Handles Me.Layout
         UpdateTreeViewWidth()
@@ -40,18 +32,13 @@
         TreeView1.Invalidate()
     End Sub
 
-    Private Sub UpdateTreeViewWidth()
-        Dim iMinWidthTotal As Integer = Me.Width
-        Dim iCoumnWidthTotal As Integer = 0
-        For Each mItem As ColumnHeader In ListView1.Columns
-            iCoumnWidthTotal += mItem.Width
-        Next
-
-        If (iCoumnWidthTotal > iMinWidthTotal) Then
-            TreeView1.Width = iCoumnWidthTotal
-        Else
-            TreeView1.Width = iMinWidthTotal
+    Private Sub TreeView1_Click(sender As Object, e As MouseEventArgs) Handles TreeView1.MouseClick
+        Dim mTreeNode As TreeNode = TreeView1.GetNodeAt(e.Location)
+        If (mTreeNode Is Nothing) Then
+            Return
         End If
+
+        TreeView1.SelectedNode = mTreeNode
     End Sub
 
     Private Sub TreeView1_DrawNode(sender As Object, e As DrawTreeNodeEventArgs) Handles TreeView1.DrawNode
@@ -126,4 +113,19 @@
             mRect.Y -= 1
         Next
     End Sub
+
+    Private Sub UpdateTreeViewWidth()
+        Dim iMinWidthTotal As Integer = Me.Width
+        Dim iCoumnWidthTotal As Integer = 0
+        For Each mItem As ColumnHeader In ListView1.Columns
+            iCoumnWidthTotal += mItem.Width
+        Next
+
+        If (iCoumnWidthTotal > iMinWidthTotal) Then
+            TreeView1.Width = iCoumnWidthTotal
+        Else
+            TreeView1.Width = iMinWidthTotal
+        End If
+    End Sub
+
 End Class

@@ -1,10 +1,4 @@
-﻿
-Imports System.Text.RegularExpressions
-
-Public Class ClassScanner
-    Private g_fFormMain As FormMain
-
-    Public Const HASH_CACHE_VERSION As Integer = 1
+﻿Public Class ClassScanner
 
     Enum ENUM_HASHING_METHOD
         GDI
@@ -18,13 +12,11 @@ Public Class ClassScanner
     End Enum
 
     Structure STRUC_IMAGE_INFO
-        Dim sFile As String
+        Dim bIsValid As Boolean
         Dim iDifference As Double
         Dim iFileSize As Double
-
         Dim iHash As Byte()
-
-        Dim bIsValid As Boolean
+        Dim sFile As String
 
         Sub New(_File As String, _Difference As Double, _FileSize As Double, _Hash As Byte())
             sFile = _File
@@ -35,25 +27,17 @@ Public Class ClassScanner
 
             bIsValid = True
         End Sub
+
     End Structure
 
-    Private g_mScannerThread As Threading.Thread = Nothing
-
-    Property m_Directory As String
-    Property m_IncludeSubDirectories As Boolean
-    Property m_MaxImageDiff As Integer
-    Property m_Threads As Integer
-    Property m_ThumbSize As Integer
-    Property m_HashingMethod As ENUM_HASHING_METHOD
-    Property m_HighQualityHashing As Boolean
-    Property m_UseCaching As Boolean
-    Property m_MaxFileSize As Long
-
-    Private g_mThreadLock As New Object
+    Public Const HASH_CACHE_VERSION As Integer = 1
+    Private g_bHashCacheChanged As Boolean = False
+    Private g_fFormMain As FormMain
     Private g_mHashCache As New Dictionary(Of String, Byte())(StringComparer.InvariantCultureIgnoreCase)
     Private g_mHashCacheLock As New Object
-    Private g_bHashCacheChanged As Boolean = False
+    Private g_mScannerThread As Threading.Thread = Nothing
 
+    Private g_mThreadLock As New Object
 
     Public Sub New(_FormMain As FormMain,
                    _Directory As String,
@@ -77,33 +61,21 @@ Public Class ClassScanner
         m_MaxFileSize = _MaxFileSize
     End Sub
 
-    Public Sub Start()
-        If (m_Scanning) Then
-            Return
-        End If
-
-        g_mScannerThread = New Threading.Thread(AddressOf ThreadMainScanner)
-        g_mScannerThread.IsBackground = True
-        g_mScannerThread.Start()
-    End Sub
-
-    Public Sub Abort()
-        If (m_Scanning) Then
-            g_mScannerThread.Abort()
-        End If
-    End Sub
-
-    Public Sub Join()
-        If (m_Scanning) Then
-            g_mScannerThread.Join()
-        End If
-    End Sub
-
     ReadOnly Property m_Scanning As Boolean
         Get
             Return (g_mScannerThread IsNot Nothing AndAlso g_mScannerThread.IsAlive)
         End Get
     End Property
+
+    Property m_Directory As String
+    Property m_HashingMethod As ENUM_HASHING_METHOD
+    Property m_HighQualityHashing As Boolean
+    Property m_IncludeSubDirectories As Boolean
+    Property m_MaxFileSize As Long
+    Property m_MaxImageDiff As Integer
+    Property m_Threads As Integer
+    Property m_ThumbSize As Integer
+    Property m_UseCaching As Boolean
 
     Private Property m_HashCache(sFile As String) As Byte()
         Get
@@ -127,6 +99,12 @@ Public Class ClassScanner
             End SyncLock
         End Set
     End Property
+
+    Public Sub Abort()
+        If (m_Scanning) Then
+            g_mScannerThread.Abort()
+        End If
+    End Sub
 
     Public Function GetHashCacheItems() As KeyValuePair(Of String, Byte())()
         SyncLock g_mHashCacheLock
@@ -163,6 +141,243 @@ Public Class ClassScanner
             Return mItems.ToArray
         End SyncLock
     End Function
+
+    Public Sub Join()
+        If (m_Scanning) Then
+            g_mScannerThread.Join()
+        End If
+    End Sub
+
+    Public Sub Start()
+        If (m_Scanning) Then
+            Return
+        End If
+
+        g_mScannerThread = New Threading.Thread(AddressOf ThreadMainScanner)
+        g_mScannerThread.IsBackground = True
+        g_mScannerThread.Start()
+    End Sub
+
+    Private Sub GetFiles(sDirectory As String, bTopOnly As Boolean, mFilesList As List(Of String))
+        Try
+            Dim sFiles As String() = IO.Directory.GetFiles(sDirectory)
+
+            mFilesList.AddRange(sFiles)
+        Catch ex As Threading.ThreadAbortException
+            Throw
+        Catch ex As Exception
+        End Try
+
+        If (bTopOnly) Then
+            Return
+        End If
+
+        Try
+            Dim sNextDirectories As String() = IO.Directory.GetDirectories(sDirectory)
+
+            For Each sNextDirectory As String In sNextDirectories
+                GetFiles(sNextDirectory, bTopOnly, mFilesList)
+            Next
+        Catch ex As Threading.ThreadAbortException
+            Throw
+        Catch ex As Exception
+        End Try
+    End Sub
+
+    Private Sub LoadCache()
+        Dim iHashingMethod As Integer = m_HashingMethod
+        Dim iHashSize As Integer = m_ThumbSize
+        Dim bHighQualityHashing As Boolean = m_HighQualityHashing
+        Dim sCacheFile As String = IO.Path.Combine(Application.StartupPath, String.Format("hash_cache_{0}_{1}_{2}.dat", iHashingMethod, iHashSize, If(bHighQualityHashing, 1, 0)))
+
+        If (Not IO.File.Exists(sCacheFile)) Then
+            Return
+        End If
+
+        SyncLock g_mHashCacheLock
+            g_mHashCache.Clear()
+
+            Using mStream As New IO.MemoryStream()
+                Using mBinWriter As New IO.BinaryReader(mStream)
+                    Using mFileStream As New IO.FileStream(sCacheFile, IO.FileMode.Open, IO.FileAccess.Read)
+                        mFileStream.CopyTo(mStream)
+
+                        mStream.Position = 0
+
+                        '[Checksum:Int32][Version:Int32]
+                        ' ... [FilePathLength:Int32][FilePath:Byte()][HashMethod:Int32][FileModified:Int64][HashSize:Int32][Hash:Byte()]
+
+                        Dim iConfigChecksum As Integer = mBinWriter.ReadInt32() '[Checksum:Int32]
+
+                        ' Check checksum
+                        If (True) Then
+                            Dim iPostChecksumPos As Long = mStream.Position
+                            Dim iChecksum As Integer = 0
+
+                            While (mStream.Position < mStream.Length)
+                                iChecksum = (iChecksum * 101) + mStream.ReadByte
+                            End While
+
+                            If (iConfigChecksum <> iChecksum) Then
+                                Throw New ArgumentException("Hash cache checksum failed")
+                            End If
+
+                            mStream.Position = iPostChecksumPos
+                        End If
+
+                        Dim iConfigVersion As Integer = mBinWriter.ReadInt32() '[Version:Int32]
+                        If (HASH_CACHE_VERSION <> iConfigVersion) Then
+                            Return
+                        End If
+
+                        While (mStream.Position < mStream.Length)
+                            Dim iFilePathLen As Integer = mBinWriter.ReadInt32() '[FilePathLength:Int32]
+                            If (iFilePathLen < 1) Then
+                                Throw New ArgumentException("File path size cant be zero")
+                            End If
+
+                            Dim sFilePath As String = System.Text.Encoding.UTF8.GetString(mBinWriter.ReadBytes(iFilePathLen)) '[FilePath:Byte()]
+                            Dim iFileHashMethod As Integer = mBinWriter.ReadInt32() '[HashMethod:Int32]
+                            Dim iFileModifiedTimestamp As Long = mBinWriter.ReadInt64() '[FileModified:Int64]
+                            Dim iHashByteCount As Integer = mBinWriter.ReadInt32() '[HashSize:Int32]
+
+                            Dim iByteCount As Integer = 0
+                            Dim iHashBytes As New List(Of Byte)
+                            Dim mBitReader As New ClassHelpers.ClassStream.ClassBitReader(mStream)
+                            For i = 0 To iHashByteCount - 1
+                                iHashBytes.AddRange(mBitReader.ReadBit()) '[Hash:Byte()]
+                            Next
+                            iByteCount = mBitReader.m_TotalByteCount
+
+                            If (iHashingMethod <> iFileHashMethod) Then
+                                Continue While
+                            End If
+
+                            If (iHashByteCount <> iByteCount) Then
+                                Continue While
+                            End If
+
+                            If ((iHashSize * iHashSize) <> iHashBytes.Count) Then
+                                Continue While
+                            End If
+
+                            If (Not IO.File.Exists(sFilePath)) Then
+                                Continue While
+                            End If
+
+                            Dim iFileLastModified As Long = New IO.FileInfo(sFilePath).LastWriteTime.Ticks
+                            If (iFileLastModified <> iFileModifiedTimestamp) Then
+                                Continue While
+                            End If
+
+                            g_mHashCache(sFilePath) = iHashBytes.ToArray
+                        End While
+                    End Using
+                End Using
+            End Using
+
+            g_bHashCacheChanged = False
+        End SyncLock
+    End Sub
+
+    Private Sub SaveCache()
+        Dim iHashingMethod As Integer = m_HashingMethod
+        Dim iHashSize As Integer = m_ThumbSize
+        Dim bHighQualityHashing As Boolean = m_HighQualityHashing
+        Dim sCacheFile As String = IO.Path.Combine(Application.StartupPath, String.Format("hash_cache_{0}_{1}_{2}.dat", iHashingMethod, iHashSize, If(bHighQualityHashing, 1, 0)))
+
+        SyncLock g_mHashCacheLock
+            If (Not g_bHashCacheChanged) Then
+                Return
+            End If
+
+            Using mStream As New IO.MemoryStream()
+                Using mBinReader As New IO.BinaryWriter(mStream)
+                    Using mFileStream As New IO.FileStream(sCacheFile, IO.FileMode.Create, IO.FileAccess.ReadWrite)
+                        '[Checksum:Int32][Version:Int32]
+                        ' ... [FilePathLength:Int32][FilePath:Byte()][HashMethod:Int32][FileModified:Int64][HashSize:Int32][Hash:Byte()]
+
+                        'Checksum not yet known
+                        Dim iChecksum As Integer = 0
+                        mBinReader.Write(iChecksum) '[Checksum:Int32]
+                        Dim iPostChecksumPos As Long = mStream.Position
+
+                        mBinReader.Write(HASH_CACHE_VERSION) '[Version:Int32]
+
+                        For Each mItem In g_mHashCache
+                            Dim sFile As String = mItem.Key
+                            Dim iHash As Byte() = mItem.Value
+
+                            If (Not IO.File.Exists(sFile)) Then
+                                Continue For
+                            End If
+
+                            If (sFile.Length < 1) Then
+                                Continue For
+                            End If
+
+                            If (iHash.Length < 1) Then
+                                Continue For
+                            End If
+
+                            Dim iFilePath As Byte() = System.Text.Encoding.UTF8.GetBytes(sFile)
+                            Dim iFilePathLen As Integer = iFilePath.Length
+                            Dim iFileLastModified As Long = New IO.FileInfo(sFile).LastWriteTime.Ticks
+
+                            mBinReader.Write(iFilePathLen) '[FilePathLength:Int32]
+                            mBinReader.Write(iFilePath) '[FilePath:Byte()]
+                            mBinReader.Write(iHashingMethod) '[HashMethod:Int32]
+                            mBinReader.Write(iFileLastModified) '[FileModified:Int64]
+
+                            Dim iPreHashPos As Long = mStream.Position
+
+                            ' We dont know the bits yet
+                            Dim iByteCount As Integer = 0
+                            mBinReader.Write(iByteCount) ' [HashSize:Int32]
+
+                            ' Compress byte array into bool
+                            Dim mBitWriter As New ClassHelpers.ClassStream.ClassBitWriter(mStream)
+                            For i = 0 To iHash.Length - 1
+                                mBitWriter.WriteBit(iHash(i)) '[Hash:Byte()]
+                            Next
+                            mBitWriter.Flush()
+                            iByteCount = mBitWriter.m_TotalByteCount
+
+                            ' Go back and set bit count
+                            If (True) Then
+                                Dim iCurrentPos = mStream.Position
+
+                                mStream.Position = iPreHashPos
+
+                                mBinReader.Write(iByteCount) ' [HashSize:Int32]
+
+                                mStream.Position = iCurrentPos
+                            End If
+                        Next
+
+                        ' Calculate the checksum
+                        If (True) Then
+                            mStream.Position = iPostChecksumPos
+
+                            iChecksum = 0
+                            While (mStream.Position < mStream.Length)
+                                iChecksum = (iChecksum * 101) + mStream.ReadByte()
+                            End While
+
+                            mStream.Position = 0
+
+                            ' Go back and set checksum
+                            mBinReader.Write(iChecksum) '[Checksum:Int32]
+                        End If
+
+                        mStream.Position = 0
+
+                        mStream.CopyTo(mFileStream)
+                    End Using
+                End Using
+            End Using
+        End SyncLock
+    End Sub
 
     Private Sub ThreadMainScanner()
         Try
@@ -242,7 +457,6 @@ Public Class ClassScanner
                             mData("ImagePairs") = mImagePairs
                             mData("ThreadData") = mThreadData
                             mData("SafeRegionLock") = mSafeRegionLock
-
 
                             mData("MaxImageDiff") = iMaxImageDiff
                             mData("IsPreHashing") = (j = 0)
@@ -328,7 +542,6 @@ Public Class ClassScanner
                 mFailedFiles.Add(New ListViewItem(New String() {sFile}))
             Next
 
-
             g_fFormMain.BeginInvoke(Sub()
                                         g_fFormMain.ClassListViewEx_FailedFiles.Items.Clear()
 
@@ -356,7 +569,6 @@ Public Class ClassScanner
                                                     "",
                                                     ""}
                 mRootTreeNode.m_ImageInfo = mRootFileItem
-
 
                 For i = 1 To mInfoItem.Value.Values.Count - 1
                     Dim mSubFileItem = mInfoItem.Value.Values(i)
@@ -672,7 +884,6 @@ Public Class ClassScanner
 
                                     mImagePairs(sFileA)(sFileB) = New STRUC_IMAGE_INFO(sFileB, iAvgDiff, New IO.FileInfo(sFileB).Length, iHashB)
                                 End SyncLock
-
                             Catch ex As Threading.ThreadAbortException
                                 Throw
                             Catch ex As Exception
@@ -691,227 +902,6 @@ Public Class ClassScanner
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
-    End Sub
-
-    Private Sub GetFiles(sDirectory As String, bTopOnly As Boolean, mFilesList As List(Of String))
-        Try
-            Dim sFiles As String() = IO.Directory.GetFiles(sDirectory)
-
-            mFilesList.AddRange(sFiles)
-        Catch ex As Threading.ThreadAbortException
-            Throw
-        Catch ex As Exception
-        End Try
-
-        If (bTopOnly) Then
-            Return
-        End If
-
-        Try
-            Dim sNextDirectories As String() = IO.Directory.GetDirectories(sDirectory)
-
-            For Each sNextDirectory As String In sNextDirectories
-                GetFiles(sNextDirectory, bTopOnly, mFilesList)
-            Next
-        Catch ex As Threading.ThreadAbortException
-            Throw
-        Catch ex As Exception
-        End Try
-    End Sub
-
-    Private Sub LoadCache()
-        Dim iHashingMethod As Integer = m_HashingMethod
-        Dim iHashSize As Integer = m_ThumbSize
-        Dim bHighQualityHashing As Boolean = m_HighQualityHashing
-        Dim sCacheFile As String = IO.Path.Combine(Application.StartupPath, String.Format("hash_cache_{0}_{1}_{2}.dat", iHashingMethod, iHashSize, If(bHighQualityHashing, 1, 0)))
-
-        If (Not IO.File.Exists(sCacheFile)) Then
-            Return
-        End If
-
-        SyncLock g_mHashCacheLock
-            g_mHashCache.Clear()
-
-            Using mStream As New IO.MemoryStream()
-                Using mBinWriter As New IO.BinaryReader(mStream)
-                    Using mFileStream As New IO.FileStream(sCacheFile, IO.FileMode.Open, IO.FileAccess.Read)
-                        mFileStream.CopyTo(mStream)
-
-                        mStream.Position = 0
-
-                        '[Checksum:Int32][Version:Int32]
-                        ' ... [FilePathLength:Int32][FilePath:Byte()][HashMethod:Int32][FileModified:Int64][HashSize:Int32][Hash:Byte()]
-
-                        Dim iConfigChecksum As Integer = mBinWriter.ReadInt32() '[Checksum:Int32]
-
-                        ' Check checksum
-                        If (True) Then
-                            Dim iPostChecksumPos As Long = mStream.Position
-                            Dim iChecksum As Integer = 0
-
-                            While (mStream.Position < mStream.Length)
-                                iChecksum = (iChecksum * 101) + mStream.ReadByte
-                            End While
-
-                            If (iConfigChecksum <> iChecksum) Then
-                                Throw New ArgumentException("Hash cache checksum failed")
-                            End If
-
-                            mStream.Position = iPostChecksumPos
-                        End If
-
-                        Dim iConfigVersion As Integer = mBinWriter.ReadInt32() '[Version:Int32]
-                        If (HASH_CACHE_VERSION <> iConfigVersion) Then
-                            Return
-                        End If
-
-                        While (mStream.Position < mStream.Length)
-                            Dim iFilePathLen As Integer = mBinWriter.ReadInt32() '[FilePathLength:Int32]
-                            If (iFilePathLen < 1) Then
-                                Throw New ArgumentException("File path size cant be zero")
-                            End If
-
-                            Dim sFilePath As String = System.Text.Encoding.UTF8.GetString(mBinWriter.ReadBytes(iFilePathLen)) '[FilePath:Byte()]
-                            Dim iFileHashMethod As Integer = mBinWriter.ReadInt32() '[HashMethod:Int32]
-                            Dim iFileModifiedTimestamp As Long = mBinWriter.ReadInt64() '[FileModified:Int64]
-                            Dim iHashByteCount As Integer = mBinWriter.ReadInt32() '[HashSize:Int32]
-
-                            Dim iByteCount As Integer = 0
-                            Dim iHashBytes As New List(Of Byte)
-                            Dim mBitReader As New ClassHelpers.ClassStream.ClassBitReader(mStream)
-                            For i = 0 To iHashByteCount - 1
-                                iHashBytes.AddRange(mBitReader.ReadBit()) '[Hash:Byte()]
-                            Next
-                            iByteCount = mBitReader.m_TotalByteCount
-
-                            If (iHashingMethod <> iFileHashMethod) Then
-                                Continue While
-                            End If
-
-                            If (iHashByteCount <> iByteCount) Then
-                                Continue While
-                            End If
-
-                            If ((iHashSize * iHashSize) <> iHashBytes.Count) Then
-                                Continue While
-                            End If
-
-                            If (Not IO.File.Exists(sFilePath)) Then
-                                Continue While
-                            End If
-
-                            Dim iFileLastModified As Long = New IO.FileInfo(sFilePath).LastWriteTime.Ticks
-                            If (iFileLastModified <> iFileModifiedTimestamp) Then
-                                Continue While
-                            End If
-
-                            g_mHashCache(sFilePath) = iHashBytes.ToArray
-                        End While
-                    End Using
-                End Using
-            End Using
-
-            g_bHashCacheChanged = False
-        End SyncLock
-    End Sub
-
-    Private Sub SaveCache()
-        Dim iHashingMethod As Integer = m_HashingMethod
-        Dim iHashSize As Integer = m_ThumbSize
-        Dim bHighQualityHashing As Boolean = m_HighQualityHashing
-        Dim sCacheFile As String = IO.Path.Combine(Application.StartupPath, String.Format("hash_cache_{0}_{1}_{2}.dat", iHashingMethod, iHashSize, If(bHighQualityHashing, 1, 0)))
-
-        SyncLock g_mHashCacheLock
-            If (Not g_bHashCacheChanged) Then
-                Return
-            End If
-
-            Using mStream As New IO.MemoryStream()
-                Using mBinReader As New IO.BinaryWriter(mStream)
-                    Using mFileStream As New IO.FileStream(sCacheFile, IO.FileMode.Create, IO.FileAccess.ReadWrite)
-                        '[Checksum:Int32][Version:Int32]
-                        ' ... [FilePathLength:Int32][FilePath:Byte()][HashMethod:Int32][FileModified:Int64][HashSize:Int32][Hash:Byte()]
-
-                        'Checksum not yet known
-                        Dim iChecksum As Integer = 0
-                        mBinReader.Write(iChecksum) '[Checksum:Int32] 
-                        Dim iPostChecksumPos As Long = mStream.Position
-
-                        mBinReader.Write(HASH_CACHE_VERSION) '[Version:Int32]
-
-                        For Each mItem In g_mHashCache
-                            Dim sFile As String = mItem.Key
-                            Dim iHash As Byte() = mItem.Value
-
-                            If (Not IO.File.Exists(sFile)) Then
-                                Continue For
-                            End If
-
-                            If (sFile.Length < 1) Then
-                                Continue For
-                            End If
-
-                            If (iHash.Length < 1) Then
-                                Continue For
-                            End If
-
-                            Dim iFilePath As Byte() = System.Text.Encoding.UTF8.GetBytes(sFile)
-                            Dim iFilePathLen As Integer = iFilePath.Length
-                            Dim iFileLastModified As Long = New IO.FileInfo(sFile).LastWriteTime.Ticks
-
-                            mBinReader.Write(iFilePathLen) '[FilePathLength:Int32]
-                            mBinReader.Write(iFilePath) '[FilePath:Byte()]
-                            mBinReader.Write(iHashingMethod) '[HashMethod:Int32]
-                            mBinReader.Write(iFileLastModified) '[FileModified:Int64]
-
-                            Dim iPreHashPos As Long = mStream.Position
-
-                            ' We dont know the bits yet
-                            Dim iByteCount As Integer = 0
-                            mBinReader.Write(iByteCount) ' [HashSize:Int32]
-
-                            ' Compress byte array into bool
-                            Dim mBitWriter As New ClassHelpers.ClassStream.ClassBitWriter(mStream)
-                            For i = 0 To iHash.Length - 1
-                                mBitWriter.WriteBit(iHash(i)) '[Hash:Byte()]
-                            Next
-                            mBitWriter.Flush()
-                            iByteCount = mBitWriter.m_TotalByteCount
-
-                            ' Go back and set bit count
-                            If (True) Then
-                                Dim iCurrentPos = mStream.Position
-
-                                mStream.Position = iPreHashPos
-
-                                mBinReader.Write(iByteCount) ' [HashSize:Int32]
-
-                                mStream.Position = iCurrentPos
-                            End If
-                        Next
-
-                        ' Calculate the checksum 
-                        If (True) Then
-                            mStream.Position = iPostChecksumPos
-
-                            iChecksum = 0
-                            While (mStream.Position < mStream.Length)
-                                iChecksum = (iChecksum * 101) + mStream.ReadByte()
-                            End While
-
-                            mStream.Position = 0
-
-                            ' Go back and set checksum
-                            mBinReader.Write(iChecksum) '[Checksum:Int32] 
-                        End If
-
-                        mStream.Position = 0
-
-                        mStream.CopyTo(mFileStream)
-                    End Using
-                End Using
-            End Using
-        End SyncLock
     End Sub
 
 End Class
