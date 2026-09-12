@@ -26,87 +26,100 @@
             Dim iBlockScore As Double = 0
             Dim iSampleCount As Integer = 0
 
-            For iX = 0 To mImage.Width - 9 Step 8
-                For iY = 0 To mImage.Height - 9 Step 8
-                    Dim iHorEdge As Integer = Math.Abs(mImage.GetPixel(iX + 7, iY).R - mImage.GetPixel(iX + 8, iY).R)
-                    Dim iVerEdge As Integer = Math.Abs(mImage.GetPixel(iX, iY + 7).R - mImage.GetPixel(iX, iY + 8).R)
+            For iY As Integer = 0 To mImage.Height - 9 Step 8
+                For iX As Integer = 0 To mImage.Width - 9 Step 8
+                    Dim mLeftTop As Color = mImage.GetPixel(iX + 7, iY + 7)
+                    Dim mRightTop As Color = mImage.GetPixel(iX + 8, iY + 7)
+                    Dim mLeftBot As Color = mImage.GetPixel(iX + 7, iY + 8)
+                    Dim mRightBot As Color = mImage.GetPixel(iX + 8, iY + 8)
+
+                    Dim mLumLeftTop As Double = 0.299 * mLeftTop.R + 0.587 * mLeftTop.G + 0.114 * mLeftTop.B
+                    Dim mLumRightTop As Double = 0.299 * mRightTop.R + 0.587 * mRightTop.G + 0.114 * mRightTop.B
+                    Dim mLumLeftBot As Double = 0.299 * mLeftBot.R + 0.587 * mLeftBot.G + 0.114 * mLeftBot.B
+                    Dim mLumRightBot As Double = 0.299 * mRightBot.R + 0.587 * mRightBot.G + 0.114 * mRightBot.B
+
+                    Dim iHorEdge As Double = Math.Abs(mLumLeftTop - mLumRightTop)
+                    Dim iVerEdge As Double = Math.Abs(mLumLeftBot - mLumRightBot)
 
                     iBlockScore += (iHorEdge + iVerEdge)
                     iSampleCount += 1
                 Next
             Next
 
-            Return (iBlockScore / iSampleCount)
+            Return If(iSampleCount > 0, iBlockScore / iSampleCount, 0)
         End Function
 
         Public Shared Function CalculateColorVariance(mImage As Bitmap) As Double
-            Dim iTotalVariance As Double = 0
-            Dim iAverageRed As Double = 0
-            Dim iAverageGreen As Double = 0
-            Dim iAverageBlue As Double = 0
+            Dim iTotalLum As Double = 0
             Dim iTotalPixelCount As Integer = (mImage.Width * mImage.Height)
 
             For iX = 0 To mImage.Width - 1
                 For iY = 0 To mImage.Height - 1
                     Dim mColor As Color = mImage.GetPixel(iX, iY)
+                    Dim iLum As Double = 0.299 * mColor.R + 0.587 * mColor.G + 0.114 * mColor.B
 
-                    iAverageRed += mColor.R
-                    iAverageGreen += mColor.G
-                    iAverageBlue += mColor.B
+                    iTotalLum += iLum
                 Next
             Next
 
-            iAverageRed /= iTotalPixelCount
-            iAverageGreen /= iTotalPixelCount
-            iAverageBlue /= iTotalPixelCount
+            Dim iAvgLum As Double = iTotalLum / iTotalPixelCount
 
+            Dim iTotalVariance As Double = 0
             For iX = 0 To mImage.Width - 1
                 For iY = 0 To mImage.Height - 1
                     Dim mColor As Color = mImage.GetPixel(iX, iY)
+                    Dim iLum As Double = 0.299 * mColor.R + 0.587 * mColor.G + 0.114 * mColor.B
 
-                    iTotalVariance +=
-                        (mColor.R - iAverageRed) ^ 2 +
-                        (mColor.G - iAverageGreen) ^ 2 +
-                        (mColor.B - iAverageBlue) ^ 2
+                    iTotalVariance += (iLum - iAvgLum) ^ 2
                 Next
             Next
 
-            Return (iTotalVariance / iTotalPixelCount)
+            Return iTotalVariance / iTotalPixelCount
         End Function
 
         Public Shared Function CalculateEdgeSharpness(mImage As Bitmap) As Double
-            Dim iTotalEdgeStength As Double = 0
+            Dim iTotalEdgeStrength As Double = 0
             Dim iPixelCount As Integer = 0
 
-            For iX = 1 To mImage.Width - 2
-                For iY = 1 To mImage.Height - 2
-                    Dim mColor As Color = mImage.GetPixel(iX, iY)
+            For iY = 1 To mImage.Height - 2
+                For iX = 1 To mImage.Width - 2
+                    Dim mCenter As Color = mImage.GetPixel(iX, iY)
+                    Dim mUp As Color = mImage.GetPixel(iX, iY - 1)
+                    Dim mDown As Color = mImage.GetPixel(iX, iY + 1)
+                    Dim mLeft As Color = mImage.GetPixel(iX - 1, iY)
+                    Dim mRight As Color = mImage.GetPixel(iX + 1, iY)
 
-                    Dim mPixUp As Color = mImage.GetPixel(iX, iY - 1)
-                    Dim mPixDown As Color = mImage.GetPixel(iX, iY + 1)
-                    Dim mPixLeft As Color = mImage.GetPixel(iX - 1, iY)
-                    Dim mPixRight As Color = mImage.GetPixel(iX + 1, iY)
+                    Dim mLumCenter As Double = 0.299 * mCenter.R + 0.587 * mCenter.G + 0.114 * mCenter.B
+                    Dim mLumUp As Double = 0.299 * mUp.R + 0.587 * mUp.G + 0.114 * mUp.B
+                    Dim mLumDown As Double = 0.299 * mDown.R + 0.587 * mDown.G + 0.114 * mDown.B
+                    Dim mLumLeft As Double = 0.299 * mLeft.R + 0.587 * mLeft.G + 0.114 * mLeft.B
+                    Dim mLumRight As Double = 0.299 * mRight.R + 0.587 * mRight.G + 0.114 * mRight.B
 
-                    Dim iGradX As Integer = Math.Abs(mColor.R - mPixLeft.R) + Math.Abs(mColor.R - mPixRight.R)
-                    Dim iGradY As Integer = Math.Abs(mColor.R - mPixUp.R) + Math.Abs(mColor.R - mPixDown.R)
-                    Dim iEdgeStrength As Double = Math.Sqrt(iGradX ^ 2 + iGradY ^ 2)
+                    Dim iLumX As Double = mLumRight - mLumLeft
+                    Dim iLumY As Double = mLumDown - mLumUp
 
-                    iTotalEdgeStength += iEdgeStrength
+                    Dim iEdgeStrength As Double = Math.Sqrt(iLumX * iLumX + iLumY * iLumY)
+
+                    iTotalEdgeStrength += iEdgeStrength
                     iPixelCount += 1
                 Next
             Next
 
-            Return (iTotalEdgeStength / iPixelCount)
+            Return If(iPixelCount > 0, iTotalEdgeStrength / iPixelCount, 0)
         End Function
 
         Public Shared Function CalculateImageQualityScore(mImage As Bitmap) As Double
-            Dim sharpness As Double = CalculateEdgeSharpness(mImage)
-            Dim blockiness As Double = CalculateBlockiness(mImage)
-            Dim variance As Double = CalculateColorVariance(mImage)
+            Dim iSharpness As Double = CalculateEdgeSharpness(mImage)
+            Dim iBlockiness As Double = CalculateBlockiness(mImage)
+            Dim iVariance As Double = CalculateColorVariance(mImage)
 
-            ' Sharpness and variance should be HIGH, blockiness should be LOW
-            Dim qualityScore As Double = (sharpness * 0.5) + (variance * 0.3) - (blockiness * 0.2)
-            Return qualityScore
+            Dim iNormSharpness As Double = iSharpness / 255.0
+            Dim iNormBlockiness As Double = iBlockiness / 255.0
+            Dim iNormVariance As Double = Math.Sqrt(iVariance) / 255.0
+
+            Dim iQualityScore As Double = (iNormSharpness * 0.4) + (iNormVariance * 0.4) - (iNormBlockiness * 0.2)
+
+            Return Math.Max(0, Math.Min(1, iQualityScore))
         End Function
 
     End Class

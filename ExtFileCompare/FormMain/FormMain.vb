@@ -508,7 +508,7 @@
                         Me.BeginInvoke(Sub()
                                            Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-                                           sColumnText(3) = CStr(CInt(iImageScore))
+                                           sColumnText(3) = CStr(CInt(iImageScore * 10000))
 
                                            mImageNode.Tag = sColumnText
 
