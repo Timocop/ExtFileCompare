@@ -240,6 +240,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="dsquery_151.ico" />
+    <None Include="Resources\imageres_5343_16x16-32.png" />
     <None Include="Resources\imageres_5366_16x16-32.png" />
     <None Include="Resources\imageres_5335_16x16-32.png" />
     <None Include="third-party\ffmpeg.exe">

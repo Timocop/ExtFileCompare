@@ -51,6 +51,10 @@ Partial Class FormMain
         Me.ToolStripMenuItem_CalcImageScore = New System.Windows.Forms.ToolStripMenuItem()
         Me.SelectedOnlyToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem()
         Me.SelectedParentNodesToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripSeparator3 = New System.Windows.Forms.ToolStripSeparator()
+        Me.ToolStripMenuItem_CalcQualitySelected = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcImageRes = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcResSelected = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripSeparator2 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_Remove = New System.Windows.Forms.ToolStripMenuItem()
         Me.StatusStrip1 = New System.Windows.Forms.StatusStrip()
@@ -65,15 +69,18 @@ Partial Class FormMain
         Me.TabControl1 = New System.Windows.Forms.TabControl()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.SplitContainer1 = New System.Windows.Forms.SplitContainer()
-        Me.ClassTreeViewColumns_Images = New ExtFileCompare.ClassTreeViewColumns()
         Me.SplitContainer2 = New System.Windows.Forms.SplitContainer()
         Me.GroupBox3 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageAPreview = New System.Windows.Forms.PictureBox()
         Me.GroupBox2 = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
+        Me.ClassTreeViewColumns_Images = New ExtFileCompare.ClassTreeViewColumns()
         Me.ClassListViewEx_FailedFiles = New ExtFileCompare.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
+        Me.ToolStripMenuItem_CalcResNodeOnly = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcResNodeAll = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripSeparator4 = New System.Windows.Forms.ToolStripSeparator()
         Me.GroupBox1.SuspendLayout()
         CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.NumericUpDown_Threads, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -314,9 +321,9 @@ Partial Class FormMain
         '
         'ContextMenuStrip_Images
         '
-        Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
+        Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripMenuItem_CalcImageRes, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
         Me.ContextMenuStrip_Images.Name = "ContextMenuStrip_Images"
-        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 153)
+        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 197)
         '
         'ToolStripMenuItem_Open
         '
@@ -353,7 +360,7 @@ Partial Class FormMain
         '
         'ToolStripMenuItem_CalcImageScore
         '
-        Me.ToolStripMenuItem_CalcImageScore.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.SelectedOnlyToolStripMenuItem, Me.SelectedParentNodesToolStripMenuItem})
+        Me.ToolStripMenuItem_CalcImageScore.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.SelectedOnlyToolStripMenuItem, Me.SelectedParentNodesToolStripMenuItem, Me.ToolStripSeparator3, Me.ToolStripMenuItem_CalcQualitySelected})
         Me.ToolStripMenuItem_CalcImageScore.Image = CType(resources.GetObject("ToolStripMenuItem_CalcImageScore.Image"), System.Drawing.Image)
         Me.ToolStripMenuItem_CalcImageScore.Name = "ToolStripMenuItem_CalcImageScore"
         Me.ToolStripMenuItem_CalcImageScore.Size = New System.Drawing.Size(229, 22)
@@ -362,7 +369,7 @@ Partial Class FormMain
         'SelectedOnlyToolStripMenuItem
         '
         Me.SelectedOnlyToolStripMenuItem.Name = "SelectedOnlyToolStripMenuItem"
-        Me.SelectedOnlyToolStripMenuItem.Size = New System.Drawing.Size(234, 22)
+        Me.SelectedOnlyToolStripMenuItem.Size = New System.Drawing.Size(232, 22)
         Me.SelectedOnlyToolStripMenuItem.Text = "Selected node only"
         '
         'SelectedParentNodesToolStripMenuItem
@@ -370,6 +377,35 @@ Partial Class FormMain
         Me.SelectedParentNodesToolStripMenuItem.Name = "SelectedParentNodesToolStripMenuItem"
         Me.SelectedParentNodesToolStripMenuItem.Size = New System.Drawing.Size(232, 22)
         Me.SelectedParentNodesToolStripMenuItem.Text = "Selected + parent/child nodes"
+        '
+        'ToolStripSeparator3
+        '
+        Me.ToolStripSeparator3.Name = "ToolStripSeparator3"
+        Me.ToolStripSeparator3.Size = New System.Drawing.Size(229, 6)
+        '
+        'ToolStripMenuItem_CalcQualitySelected
+        '
+        Me.ToolStripMenuItem_CalcQualitySelected.CheckOnClick = True
+        Me.ToolStripMenuItem_CalcQualitySelected.Name = "ToolStripMenuItem_CalcQualitySelected"
+        Me.ToolStripMenuItem_CalcQualitySelected.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcQualitySelected.Text = "Calculate when selected"
+        '
+        'ToolStripMenuItem_CalcImageRes
+        '
+        Me.ToolStripMenuItem_CalcImageRes.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_CalcResNodeOnly, Me.ToolStripMenuItem_CalcResNodeAll, Me.ToolStripSeparator4, Me.ToolStripMenuItem_CalcResSelected})
+        Me.ToolStripMenuItem_CalcImageRes.Image = Global.ExtFileCompare.My.Resources.Resources.imageres_5366_16x16_32
+        Me.ToolStripMenuItem_CalcImageRes.Name = "ToolStripMenuItem_CalcImageRes"
+        Me.ToolStripMenuItem_CalcImageRes.Size = New System.Drawing.Size(229, 22)
+        Me.ToolStripMenuItem_CalcImageRes.Text = "Calculate image resolution"
+        '
+        'ToolStripMenuItem_CalcResSelected
+        '
+        Me.ToolStripMenuItem_CalcResSelected.Checked = True
+        Me.ToolStripMenuItem_CalcResSelected.CheckOnClick = True
+        Me.ToolStripMenuItem_CalcResSelected.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ToolStripMenuItem_CalcResSelected.Name = "ToolStripMenuItem_CalcResSelected"
+        Me.ToolStripMenuItem_CalcResSelected.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcResSelected.Text = "Calculate when selected"
         '
         'ToolStripSeparator2
         '
@@ -475,17 +511,6 @@ Partial Class FormMain
         Me.SplitContainer1.SplitterDistance = 486
         Me.SplitContainer1.TabIndex = 4
         '
-        'ClassTreeViewColumns_Images
-        '
-        Me.ClassTreeViewColumns_Images.AutoScroll = True
-        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
-        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 0)
-        Me.ClassTreeViewColumns_Images.m_GridView = True
-        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
-        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(486, 440)
-        Me.ClassTreeViewColumns_Images.TabIndex = 0
-        '
         'SplitContainer2
         '
         Me.SplitContainer2.Dock = System.Windows.Forms.DockStyle.Fill
@@ -560,6 +585,17 @@ Partial Class FormMain
         Me.TabPage2.Text = "Unsupported images"
         Me.TabPage2.UseVisualStyleBackColor = True
         '
+        'ClassTreeViewColumns_Images
+        '
+        Me.ClassTreeViewColumns_Images.AutoScroll = True
+        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
+        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 0)
+        Me.ClassTreeViewColumns_Images.m_GridView = True
+        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
+        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(486, 440)
+        Me.ClassTreeViewColumns_Images.TabIndex = 0
+        '
         'ClassListViewEx_FailedFiles
         '
         Me.ClassListViewEx_FailedFiles.BorderStyle = System.Windows.Forms.BorderStyle.None
@@ -578,6 +614,23 @@ Partial Class FormMain
         '
         Me.ColumnHeader11.Text = "File"
         Me.ColumnHeader11.Width = 700
+        '
+        'ToolStripMenuItem_CalcResNodeOnly
+        '
+        Me.ToolStripMenuItem_CalcResNodeOnly.Name = "ToolStripMenuItem_CalcResNodeOnly"
+        Me.ToolStripMenuItem_CalcResNodeOnly.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcResNodeOnly.Text = "Selected node only"
+        '
+        'ToolStripMenuItem_CalcResNodeAll
+        '
+        Me.ToolStripMenuItem_CalcResNodeAll.Name = "ToolStripMenuItem_CalcResNodeAll"
+        Me.ToolStripMenuItem_CalcResNodeAll.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcResNodeAll.Text = "Selected + parent/child nodes"
+        '
+        'ToolStripSeparator4
+        '
+        Me.ToolStripSeparator4.Name = "ToolStripSeparator4"
+        Me.ToolStripSeparator4.Size = New System.Drawing.Size(229, 6)
         '
         'FormMain
         '
@@ -672,4 +725,11 @@ Partial Class FormMain
     Friend WithEvents ToolStripMenuItem_CalcImageScore As ToolStripMenuItem
     Friend WithEvents SelectedOnlyToolStripMenuItem As ToolStripMenuItem
     Friend WithEvents SelectedParentNodesToolStripMenuItem As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcImageRes As ToolStripMenuItem
+    Friend WithEvents ToolStripSeparator3 As ToolStripSeparator
+    Friend WithEvents ToolStripMenuItem_CalcQualitySelected As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcResSelected As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcResNodeOnly As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcResNodeAll As ToolStripMenuItem
+    Friend WithEvents ToolStripSeparator4 As ToolStripSeparator
 End Class

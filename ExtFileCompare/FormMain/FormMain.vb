@@ -2,6 +2,7 @@
     Private g_ClassScanner As ClassScanner
 
     Private g_mImageQualityThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
+    Private g_mImageResolutionThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
 
     Private g_bIgnoreSelection As Boolean = False
     Private g_bInitFinished As Boolean = False
@@ -72,6 +73,7 @@
         ClassTreeViewColumns_Images.m_Columns.Add("Similarity", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Size", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Quality Score", 100)
+        ClassTreeViewColumns_Images.m_Columns.Add("Resolution", 100)
 
         ClassTreeViewColumns_Images.m_TreeView.ContextMenuStrip = ContextMenuStrip_Images
         ClassTreeViewColumns_Images.m_TreeView.HideSelection = True
@@ -153,6 +155,24 @@
     Private Sub TreeView_AfterNode(sender As Object, e As TreeViewEventArgs)
         Try
             ShowPreviewFromNode(e.Node)
+
+            If (ToolStripMenuItem_CalcQualitySelected.Checked) Then
+                If (e.Node IsNot Nothing) Then
+                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
+                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                        RunImageQuality(mImageTreeNode, False)
+                    End If
+                End If
+            End If
+
+            If (ToolStripMenuItem_CalcResSelected.Checked) Then
+                If (e.Node IsNot Nothing) Then
+                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
+                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                        RunImageResolution(mImageTreeNode, False)
+                    End If
+                End If
+            End If
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
@@ -464,7 +484,7 @@
             Return
         End If
 
-        RunImageQuality(mImageTreeNode)
+        RunImageQuality(mImageTreeNode, True)
     End Sub
 
     Private Sub SelectedParentNodesToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles SelectedParentNodesToolStripMenuItem.Click
@@ -487,13 +507,115 @@
         Dim mNodeList As New List(Of TreeNode)
         ClassHelpers.ClassTreeNodes.GetNodeChildren(mRootNode, mNodeList)
         For Each mNode As ClassImageTreeNode In mNodeList
-            RunImageQuality(mNode)
+            RunImageQuality(mNode, True)
         Next
     End Sub
 
-    Private Sub RunImageQuality(mImageNode As ClassImageTreeNode)
+    Private Sub RunImageResolution(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
         Dim sFile As String = mImageNode.m_ImageInfo.sFile
         Dim mSafeRegionLock As New Object
+
+        If (Not bForceCalculation) Then
+            Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+            If (Not String.IsNullOrEmpty(sColumnText(4))) Then
+                Return
+            End If
+        End If
+
+        Dim mThread As New Threading.Thread(
+            Sub()
+                Try
+                    Me.BeginInvoke(Sub()
+                                       Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                       sColumnText(4) = "Calculating..."
+
+                                       mImageNode.Tag = sColumnText
+
+                                       If (mImageNode.TreeView IsNot Nothing) Then
+                                           mImageNode.TreeView.Invalidate()
+                                       End If
+                                   End Sub)
+
+                    Dim mHasersList As New List(Of ClassHasher.IImageHasher)
+                    mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
+                    mHasersList.Add(New ClassHasher.ClassSkia)
+                    mHasersList.Add(New ClassHasher.ClassMagick)
+                    mHasersList.Add(New ClassHasher.ClassGdi)
+
+                    Dim mImage As Image = Nothing
+                    Try
+                        For Each mHasher In mHasersList
+                            SyncLock mSafeRegionLock
+                                If (mHasher.TryGetImage(mImageNode.m_ImageInfo.sFile, mImage)) Then
+                                    Exit For
+                                End If
+                            End SyncLock
+                        Next
+
+                        If (mImage Is Nothing) Then
+                            Return
+                        End If
+
+                        Dim iWidth As Integer = mImage.Width
+                        Dim iHeight As Integer = mImage.Height
+
+                        Dim sResolution As String = String.Format("{0}x{1}", iWidth, iHeight)
+
+                        Me.BeginInvoke(Sub()
+                                           Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                           sColumnText(4) = sResolution
+
+                                           mImageNode.Tag = sColumnText
+
+                                           If (mImageNode.TreeView IsNot Nothing) Then
+                                               mImageNode.TreeView.Invalidate()
+                                           End If
+                                       End Sub)
+                    Finally
+                        If (mImage IsNot Nothing) Then
+                            mImage.Dispose()
+                            mImage = Nothing
+                        End If
+                    End Try
+
+                    SyncLock mSafeRegionLock
+
+                    End SyncLock
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                End Try
+            End Sub)
+        mThread.IsBackground = True
+        mThread.Start()
+
+        ' Cleanup
+        For i = g_mImageResolutionThreads.Count - 1 To 0 Step -1
+            If (g_mImageResolutionThreads(i).Value.IsAlive) Then
+                Continue For
+            End If
+
+            g_mImageResolutionThreads.RemoveAt(i)
+        Next
+
+        ' Add to list
+        g_mImageResolutionThreads.Add(New KeyValuePair(Of Object, Threading.Thread)(mSafeRegionLock, mThread))
+    End Sub
+
+    Private Sub RunImageQuality(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
+        Dim sFile As String = mImageNode.m_ImageInfo.sFile
+        Dim mSafeRegionLock As New Object
+
+        If (Not bForceCalculation) Then
+            Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+            If (Not String.IsNullOrEmpty(sColumnText(3))) Then
+                Return
+            End If
+        End If
 
         Dim mThread As New Threading.Thread(
             Sub()
@@ -723,6 +845,15 @@
             mThread.Value.Join()
         Next
 
+        For Each mThread In g_mImageResolutionThreads
+            SyncLock mThread.Key
+                mThread.Value.Abort()
+            End SyncLock
+        Next
+        For Each mThread In g_mImageResolutionThreads
+            mThread.Value.Join()
+        Next
+
         If (g_ClassScanner IsNot Nothing) Then
             g_ClassScanner.Abort()
             g_ClassScanner.Join()
@@ -754,6 +885,45 @@
                 IO.File.Delete(sFile)
             Catch ex As Exception
             End Try
+        Next
+    End Sub
+
+    Private Sub ToolStripMenuItem_CalcResNodeOnly_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcResNodeOnly.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        RunImageResolution(mImageTreeNode, True)
+    End Sub
+
+    Private Sub ToolStripMenuItem_CalcResNodeAll_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcResNodeAll.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        Dim mRootNode = ClassHelpers.ClassTreeNodes.GetRootNode(mImageTreeNode)
+        If (mRootNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mNodeList As New List(Of TreeNode)
+        ClassHelpers.ClassTreeNodes.GetNodeChildren(mRootNode, mNodeList)
+        For Each mNode As ClassImageTreeNode In mNodeList
+            RunImageResolution(mNode, True)
         Next
     End Sub
 End Class

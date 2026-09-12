@@ -353,6 +353,7 @@ Public Class ClassScanner
                                                     mRootFileItem.sFile,
                                                     String.Format("{0} %", CStr(Math.Floor(mRootFileItem.iDifference * 100))),
                                                     ClassHelpers.ClassFormating.FormatBytes(mRootFileItem.iFileSize),
+                                                    "",
                                                     ""}
                 mRootTreeNode.m_ImageInfo = mRootFileItem
 
@@ -366,6 +367,7 @@ Public Class ClassScanner
                                                     mSubFileItem.sFile,
                                                     String.Format("{0} %", CStr(Math.Floor(mSubFileItem.iDifference * 100))),
                                                     ClassHelpers.ClassFormating.FormatBytes(mSubFileItem.iFileSize),
+                                                    "",
                                                     ""}
                     mSubTreeNode.m_ImageInfo = mSubFileItem
 
