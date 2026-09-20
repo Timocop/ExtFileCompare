@@ -66,6 +66,13 @@
 
     Private g_mImageQualityThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
     Private g_mImageResolutionThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
+    Private g_mPreviewASelector As Threading.Thread = Nothing
+    Private g_mPreviewASelectorFile As String = ""
+    Private g_mPreviewASelectorUpdate As Boolean = False
+    Private g_mPreviewBSelector As Threading.Thread = Nothing
+    Private g_mPreviewBSelectorFile As String = ""
+    Private g_mPreviewBSelectorUpdate As Boolean = False
+    Private g_mPreviewSelectorUpdateLock As New Object
     Private g_mPreviousSelectedColoredNodes As New List(Of Tuple(Of TreeNode, Color, Color))
 
     Public Sub New()
@@ -247,6 +254,18 @@
     Private Sub CleanUp()
         RemoveHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
         RemoveHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
+
+        If (g_mPreviewASelector IsNot Nothing AndAlso g_mPreviewASelector.IsAlive) Then
+            g_mPreviewASelector.Abort()
+            g_mPreviewASelector.Join()
+            g_mPreviewASelector = Nothing
+        End If
+
+        If (g_mPreviewBSelector IsNot Nothing AndAlso g_mPreviewBSelector.IsAlive) Then
+            g_mPreviewBSelector.Abort()
+            g_mPreviewBSelector.Join()
+            g_mPreviewBSelector = Nothing
+        End If
 
         For Each mThread In g_mImageQualityThreads
             SyncLock mThread.Key
@@ -454,6 +473,153 @@
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
+    End Sub
+
+    Private Sub RunImagePreview(mSelectedNode As TreeNode)
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+        Dim mFileNode = DirectCast(mSelectedNode, ClassImageTreeNode)
+        Dim mParentFileNode = DirectCast(mFileNode.Parent, ClassImageTreeNode)
+
+        Dim iDifferenceAlpha As Single = DirectCast(ToolStripComboBox_ShowDiffPreview.SelectedItem, STRUC_DIFF_MARKING_ITEM).iAlpha
+
+        ResetTreeNodeColor()
+
+        If (mFileNode Is Nothing) Then
+            Return
+        End If
+
+        SetTreeNodeColor(mFileNode, Color.FromKnownColor(KnownColor.Highlight), Color.FromKnownColor(KnownColor.HighlightText), False)
+
+        ' Show preview
+        If (mFileNode IsNot Nothing) Then
+            SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen), Color.FromKnownColor(KnownColor.Black))
+        End If
+
+        If (mParentFileNode IsNot Nothing) Then
+            SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow), Color.FromKnownColor(KnownColor.Black), True)
+        End If
+
+        SyncLock g_mPreviewSelectorUpdateLock
+            If (mFileNode IsNot Nothing) Then
+                g_mPreviewASelectorFile = mFileNode.m_ImageInfo.sFile
+            Else
+                g_mPreviewASelectorFile = Nothing
+            End If
+
+            If (g_mPreviewASelector Is Nothing OrElse Not g_mPreviewASelector.IsAlive) Then
+                g_mPreviewASelector = New Threading.Thread(
+                    Sub()
+                        Try
+                            While True
+                                Dim sImageFileA = g_mPreviewASelectorFile
+
+                                Me.BeginInvoke(Sub() GroupBox_ImageSelected.Text = "Selected Image (Loading image...)")
+
+                                If (sImageFileA IsNot Nothing AndAlso IO.File.Exists(sImageFileA)) Then
+                                    Dim mImageA As Image = Nothing
+
+                                    Dim mHashersList As New List(Of ClassHasher.IImageHasher)
+                                    mHashersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
+                                    mHashersList.Add(New ClassHasher.ClassSkia)
+                                    mHashersList.Add(New ClassHasher.ClassMagick)
+                                    mHashersList.Add(New ClassHasher.ClassGdi)
+
+                                    For Each mHasher In mHashersList
+                                        If (mHasher.TryGetImage(sImageFileA, mImageA)) Then
+                                            Exit For
+                                        End If
+                                    Next
+
+                                    Me.BeginInvoke(Sub() SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha))
+                                Else
+                                    Me.BeginInvoke(Sub() SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F))
+                                End If
+
+                                Me.BeginInvoke(Sub() GroupBox_ImageSelected.Text = "Selected Image")
+
+                                SyncLock g_mPreviewSelectorUpdateLock
+                                    If (g_mPreviewASelectorUpdate) Then
+                                        g_mPreviewASelectorUpdate = False
+
+                                        Continue While
+                                    End If
+                                End SyncLock
+
+                                Exit While
+                            End While
+                        Catch ex As Threading.ThreadAbortException
+                            Throw
+                        Catch ex As Exception
+                            Me.BeginInvoke(Sub() GroupBox_ImageSelected.Text = "Selected Image (Failed)")
+                        End Try
+                    End Sub)
+                g_mPreviewASelector.IsBackground = True
+                g_mPreviewASelector.Start()
+            Else
+                g_mPreviewASelectorUpdate = True
+            End If
+        End SyncLock
+
+        SyncLock g_mPreviewSelectorUpdateLock
+            If (mParentFileNode IsNot Nothing) Then
+                g_mPreviewBSelectorFile = mParentFileNode.m_ImageInfo.sFile
+            Else
+                g_mPreviewBSelectorFile = Nothing
+            End If
+
+            If (g_mPreviewBSelector Is Nothing OrElse Not g_mPreviewBSelector.IsAlive) Then
+                g_mPreviewBSelector = New Threading.Thread(
+                    Sub()
+                        Try
+                            While True
+                                Dim sImageFileB = g_mPreviewBSelectorFile
+
+                                Me.BeginInvoke(Sub() GroupBox_ImageParent.Text = "Parent Image (Loading image...)")
+
+                                If (sImageFileB IsNot Nothing AndAlso IO.File.Exists(sImageFileB)) Then
+                                    Dim mImageB As Image = Nothing
+
+                                    Dim mHashersList As New List(Of ClassHasher.IImageHasher)
+                                    mHashersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
+                                    mHashersList.Add(New ClassHasher.ClassSkia)
+                                    mHashersList.Add(New ClassHasher.ClassMagick)
+                                    mHashersList.Add(New ClassHasher.ClassGdi)
+
+                                    For Each mHasher In mHashersList
+                                        If (mHasher.TryGetImage(sImageFileB, mImageB)) Then
+                                            Exit For
+                                        End If
+                                    Next
+
+                                    Me.BeginInvoke(Sub() SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha))
+                                Else
+                                    Me.BeginInvoke(Sub() SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F))
+                                End If
+
+                                Me.BeginInvoke(Sub() GroupBox_ImageParent.Text = "Parent Image")
+
+                                SyncLock g_mPreviewSelectorUpdateLock
+                                    If (g_mPreviewBSelectorUpdate) Then
+                                        g_mPreviewBSelectorUpdate = False
+
+                                        Continue While
+                                    End If
+                                End SyncLock
+
+                                Exit While
+                            End While
+                        Catch ex As Threading.ThreadAbortException
+                            Throw
+                        Catch ex As Exception
+                            Me.BeginInvoke(Sub() GroupBox_ImageParent.Text = "Parent Image (Failed)")
+                        End Try
+                    End Sub)
+                g_mPreviewBSelector.IsBackground = True
+                g_mPreviewBSelector.Start()
+            Else
+                g_mPreviewBSelectorUpdate = True
+            End If
+        End SyncLock
     End Sub
 
     Private Sub RunImageQuality(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
@@ -680,83 +846,6 @@
         Next
     End Sub
 
-    Private Sub ShowPreviewFromNode(mSelectedNode As TreeNode)
-        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-        Dim mFileNode = DirectCast(mSelectedNode, ClassImageTreeNode)
-        Dim mParentFileNode = DirectCast(mFileNode.Parent, ClassImageTreeNode)
-
-        Dim iDifferenceAlpha As Single = DirectCast(ToolStripComboBox_ShowDiffPreview.SelectedItem, STRUC_DIFF_MARKING_ITEM).iAlpha
-
-        ResetTreeNodeColor()
-
-        If (mFileNode Is Nothing) Then
-            Return
-        End If
-
-        SetTreeNodeColor(mFileNode, Color.FromKnownColor(KnownColor.Highlight), Color.FromKnownColor(KnownColor.HighlightText), False)
-
-        Dim mHasersList As New List(Of ClassHasher.IImageHasher)
-        mHasersList.Add(New ClassHasher.ClassVideoGdi) ' Do first. Simple format type checking, fastest.
-        mHasersList.Add(New ClassHasher.ClassSkia)
-        mHasersList.Add(New ClassHasher.ClassMagick)
-        mHasersList.Add(New ClassHasher.ClassGdi)
-
-        ' Show preview
-        If (mFileNode IsNot Nothing) Then
-            SetTreeNodeColor(mFileNode.m_ImageInfo.sFile, Color.FromKnownColor(KnownColor.PaleGreen), Color.FromKnownColor(KnownColor.Black))
-
-            If (IO.File.Exists(mFileNode.m_ImageInfo.sFile)) Then
-                Dim mImageA As Image = Nothing
-
-                Try
-                    For Each mHasher In mHasersList
-                        If (mHasher.TryGetImage(mFileNode.m_ImageInfo.sFile, mImageA)) Then
-                            Exit For
-                        End If
-                    Next
-
-                    SetPreviewImage(PictureBox_ImageAPreview, mImageA, mFileNode, mParentFileNode, iDifferenceAlpha)
-                Finally
-                    If (mImageA IsNot Nothing) Then
-                        mImageA.Dispose()
-                        mImageA = Nothing
-                    End If
-                End Try
-            Else
-                SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-            End If
-        Else
-            SetPreviewImage(PictureBox_ImageAPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-        End If
-
-        If (mParentFileNode IsNot Nothing) Then
-            SetTreeNodeColor(mParentFileNode, Color.FromKnownColor(KnownColor.Yellow), Color.FromKnownColor(KnownColor.Black), True)
-
-            If (IO.File.Exists(mParentFileNode.m_ImageInfo.sFile)) Then
-                Dim mImageB As Image = Nothing
-
-                Try
-                    For Each mHasher In mHasersList
-                        If (mHasher.TryGetImage(mParentFileNode.m_ImageInfo.sFile, mImageB)) Then
-                            Exit For
-                        End If
-                    Next
-
-                    SetPreviewImage(PictureBox_ImageBPreview, mImageB, mParentFileNode, mFileNode, iDifferenceAlpha)
-                Finally
-                    If (mImageB IsNot Nothing) Then
-                        mImageB.Dispose()
-                        mImageB = Nothing
-                    End If
-                End Try
-            Else
-                SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-            End If
-        Else
-            SetPreviewImage(PictureBox_ImageBPreview, Nothing, New ClassScanner.STRUC_IMAGE_INFO(), New ClassScanner.STRUC_IMAGE_INFO(), 0.0F)
-        End If
-    End Sub
-
     Private Sub ToolStripComboBox_ShowDiffPreview_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ToolStripComboBox_ShowDiffPreview.SelectedIndexChanged
         Try
             Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
@@ -765,7 +854,7 @@
                 Return
             End If
 
-            ShowPreviewFromNode(mTreeView.SelectedNode)
+            RunImagePreview(mTreeView.SelectedNode)
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
@@ -888,7 +977,7 @@
 
     Private Sub TreeView_AfterNode(sender As Object, e As TreeViewEventArgs)
         Try
-            ShowPreviewFromNode(e.Node)
+            RunImagePreview(e.Node)
 
             If (ToolStripMenuItem_CalcQualitySelected.Checked) Then
                 If (e.Node IsNot Nothing) Then

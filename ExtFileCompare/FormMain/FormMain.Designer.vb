@@ -54,6 +54,9 @@ Partial Class FormMain
         Me.ToolStripSeparator3 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_CalcQualitySelected = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripMenuItem_CalcImageRes = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcResNodeOnly = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcResNodeAll = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripSeparator4 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_CalcResSelected = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripSeparator2 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_Remove = New System.Windows.Forms.ToolStripMenuItem()
@@ -70,17 +73,14 @@ Partial Class FormMain
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.SplitContainer1 = New System.Windows.Forms.SplitContainer()
         Me.SplitContainer2 = New System.Windows.Forms.SplitContainer()
-        Me.GroupBox3 = New System.Windows.Forms.GroupBox()
+        Me.GroupBox_ImageSelected = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageAPreview = New System.Windows.Forms.PictureBox()
-        Me.GroupBox2 = New System.Windows.Forms.GroupBox()
+        Me.GroupBox_ImageParent = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
         Me.ClassTreeViewColumns_Images = New ExtFileCompare.ClassTreeViewColumns()
         Me.ClassListViewEx_FailedFiles = New ExtFileCompare.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
-        Me.ToolStripMenuItem_CalcResNodeOnly = New System.Windows.Forms.ToolStripMenuItem()
-        Me.ToolStripMenuItem_CalcResNodeAll = New System.Windows.Forms.ToolStripMenuItem()
-        Me.ToolStripSeparator4 = New System.Windows.Forms.ToolStripSeparator()
         Me.GroupBox1.SuspendLayout()
         CType(Me.NumericUpDown_FileMaxSize, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.NumericUpDown_Threads, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -97,9 +97,9 @@ Partial Class FormMain
         Me.SplitContainer2.Panel1.SuspendLayout()
         Me.SplitContainer2.Panel2.SuspendLayout()
         Me.SplitContainer2.SuspendLayout()
-        Me.GroupBox3.SuspendLayout()
+        Me.GroupBox_ImageSelected.SuspendLayout()
         CType(Me.PictureBox_ImageAPreview, System.ComponentModel.ISupportInitialize).BeginInit()
-        Me.GroupBox2.SuspendLayout()
+        Me.GroupBox_ImageParent.SuspendLayout()
         CType(Me.PictureBox_ImageBPreview, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.TabPage2.SuspendLayout()
         Me.SuspendLayout()
@@ -323,7 +323,7 @@ Partial Class FormMain
         '
         Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripMenuItem_CalcImageRes, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
         Me.ContextMenuStrip_Images.Name = "ContextMenuStrip_Images"
-        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 197)
+        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 175)
         '
         'ToolStripMenuItem_Open
         '
@@ -397,6 +397,23 @@ Partial Class FormMain
         Me.ToolStripMenuItem_CalcImageRes.Name = "ToolStripMenuItem_CalcImageRes"
         Me.ToolStripMenuItem_CalcImageRes.Size = New System.Drawing.Size(229, 22)
         Me.ToolStripMenuItem_CalcImageRes.Text = "Calculate image resolution"
+        '
+        'ToolStripMenuItem_CalcResNodeOnly
+        '
+        Me.ToolStripMenuItem_CalcResNodeOnly.Name = "ToolStripMenuItem_CalcResNodeOnly"
+        Me.ToolStripMenuItem_CalcResNodeOnly.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcResNodeOnly.Text = "Selected node only"
+        '
+        'ToolStripMenuItem_CalcResNodeAll
+        '
+        Me.ToolStripMenuItem_CalcResNodeAll.Name = "ToolStripMenuItem_CalcResNodeAll"
+        Me.ToolStripMenuItem_CalcResNodeAll.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcResNodeAll.Text = "Selected + parent/child nodes"
+        '
+        'ToolStripSeparator4
+        '
+        Me.ToolStripSeparator4.Name = "ToolStripSeparator4"
+        Me.ToolStripSeparator4.Size = New System.Drawing.Size(229, 6)
         '
         'ToolStripMenuItem_CalcResSelected
         '
@@ -521,26 +538,26 @@ Partial Class FormMain
         '
         'SplitContainer2.Panel1
         '
-        Me.SplitContainer2.Panel1.Controls.Add(Me.GroupBox3)
+        Me.SplitContainer2.Panel1.Controls.Add(Me.GroupBox_ImageSelected)
         '
         'SplitContainer2.Panel2
         '
-        Me.SplitContainer2.Panel2.Controls.Add(Me.GroupBox2)
+        Me.SplitContainer2.Panel2.Controls.Add(Me.GroupBox_ImageParent)
         Me.SplitContainer2.Size = New System.Drawing.Size(262, 440)
         Me.SplitContainer2.SplitterDistance = 220
         Me.SplitContainer2.SplitterWidth = 1
         Me.SplitContainer2.TabIndex = 4
         '
-        'GroupBox3
+        'GroupBox_ImageSelected
         '
-        Me.GroupBox3.Controls.Add(Me.PictureBox_ImageAPreview)
-        Me.GroupBox3.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.GroupBox3.Location = New System.Drawing.Point(0, 0)
-        Me.GroupBox3.Name = "GroupBox3"
-        Me.GroupBox3.Size = New System.Drawing.Size(262, 220)
-        Me.GroupBox3.TabIndex = 3
-        Me.GroupBox3.TabStop = False
-        Me.GroupBox3.Text = "Selected Image"
+        Me.GroupBox_ImageSelected.Controls.Add(Me.PictureBox_ImageAPreview)
+        Me.GroupBox_ImageSelected.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.GroupBox_ImageSelected.Location = New System.Drawing.Point(0, 0)
+        Me.GroupBox_ImageSelected.Name = "GroupBox_ImageSelected"
+        Me.GroupBox_ImageSelected.Size = New System.Drawing.Size(262, 220)
+        Me.GroupBox_ImageSelected.TabIndex = 3
+        Me.GroupBox_ImageSelected.TabStop = False
+        Me.GroupBox_ImageSelected.Text = "Selected Image"
         '
         'PictureBox_ImageAPreview
         '
@@ -553,16 +570,16 @@ Partial Class FormMain
         Me.PictureBox_ImageAPreview.TabIndex = 0
         Me.PictureBox_ImageAPreview.TabStop = False
         '
-        'GroupBox2
+        'GroupBox_ImageParent
         '
-        Me.GroupBox2.Controls.Add(Me.PictureBox_ImageBPreview)
-        Me.GroupBox2.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.GroupBox2.Location = New System.Drawing.Point(0, 0)
-        Me.GroupBox2.Name = "GroupBox2"
-        Me.GroupBox2.Size = New System.Drawing.Size(262, 219)
-        Me.GroupBox2.TabIndex = 4
-        Me.GroupBox2.TabStop = False
-        Me.GroupBox2.Text = "Parent Image"
+        Me.GroupBox_ImageParent.Controls.Add(Me.PictureBox_ImageBPreview)
+        Me.GroupBox_ImageParent.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.GroupBox_ImageParent.Location = New System.Drawing.Point(0, 0)
+        Me.GroupBox_ImageParent.Name = "GroupBox_ImageParent"
+        Me.GroupBox_ImageParent.Size = New System.Drawing.Size(262, 219)
+        Me.GroupBox_ImageParent.TabIndex = 4
+        Me.GroupBox_ImageParent.TabStop = False
+        Me.GroupBox_ImageParent.Text = "Parent Image"
         '
         'PictureBox_ImageBPreview
         '
@@ -615,23 +632,6 @@ Partial Class FormMain
         Me.ColumnHeader11.Text = "File"
         Me.ColumnHeader11.Width = 700
         '
-        'ToolStripMenuItem_CalcResNodeOnly
-        '
-        Me.ToolStripMenuItem_CalcResNodeOnly.Name = "ToolStripMenuItem_CalcResNodeOnly"
-        Me.ToolStripMenuItem_CalcResNodeOnly.Size = New System.Drawing.Size(232, 22)
-        Me.ToolStripMenuItem_CalcResNodeOnly.Text = "Selected node only"
-        '
-        'ToolStripMenuItem_CalcResNodeAll
-        '
-        Me.ToolStripMenuItem_CalcResNodeAll.Name = "ToolStripMenuItem_CalcResNodeAll"
-        Me.ToolStripMenuItem_CalcResNodeAll.Size = New System.Drawing.Size(232, 22)
-        Me.ToolStripMenuItem_CalcResNodeAll.Text = "Selected + parent/child nodes"
-        '
-        'ToolStripSeparator4
-        '
-        Me.ToolStripSeparator4.Name = "ToolStripSeparator4"
-        Me.ToolStripSeparator4.Size = New System.Drawing.Size(229, 6)
-        '
         'FormMain
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(96.0!, 96.0!)
@@ -665,9 +665,9 @@ Partial Class FormMain
         Me.SplitContainer2.Panel2.ResumeLayout(False)
         CType(Me.SplitContainer2, System.ComponentModel.ISupportInitialize).EndInit()
         Me.SplitContainer2.ResumeLayout(False)
-        Me.GroupBox3.ResumeLayout(False)
+        Me.GroupBox_ImageSelected.ResumeLayout(False)
         CType(Me.PictureBox_ImageAPreview, System.ComponentModel.ISupportInitialize).EndInit()
-        Me.GroupBox2.ResumeLayout(False)
+        Me.GroupBox_ImageParent.ResumeLayout(False)
         CType(Me.PictureBox_ImageBPreview, System.ComponentModel.ISupportInitialize).EndInit()
         Me.TabPage2.ResumeLayout(False)
         Me.ResumeLayout(False)
@@ -680,7 +680,7 @@ Partial Class FormMain
     Friend WithEvents TextBox_Path As TextBox
     Friend WithEvents NumericUpDown_MaxImageDiff As NumericUpDown
     Friend WithEvents Label1 As Label
-    Friend WithEvents GroupBox3 As GroupBox
+    Friend WithEvents GroupBox_ImageSelected As GroupBox
     Friend WithEvents PictureBox_ImageAPreview As PictureBox
     Friend WithEvents SplitContainer1 As SplitContainer
     Friend WithEvents ColumnHeader2 As ColumnHeader
@@ -698,7 +698,7 @@ Partial Class FormMain
     Friend WithEvents ColumnHeader6 As ColumnHeader
     Friend WithEvents ColumnHeader7 As ColumnHeader
     Friend WithEvents SplitContainer2 As SplitContainer
-    Friend WithEvents GroupBox2 As GroupBox
+    Friend WithEvents GroupBox_ImageParent As GroupBox
     Friend WithEvents PictureBox_ImageBPreview As PictureBox
     Friend WithEvents ColumnHeader1 As ColumnHeader
     Friend WithEvents ColumnHeader3 As ColumnHeader

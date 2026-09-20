@@ -120,9 +120,6 @@
   <metadata name="ToolTip_Info.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>332, 18</value>
   </metadata>
-  <metadata name="ToolTip_Info.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
-    <value>332, 18</value>
-  </metadata>
   <data name="ComboBox_HashingMethod.ToolTip" xml:space="preserve">
     <value>GDI - Slow, basic range of formats, bad multi-threading
 Magick - Slow, wide range of formats, good multi-threading
