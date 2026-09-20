@@ -16,12 +16,14 @@
         Dim iDifference As Double
         Dim iFileSize As Double
         Dim iHash As Byte()
+        Dim mFileEditedDate As Date
         Dim sFile As String
 
-        Sub New(_File As String, _Difference As Double, _FileSize As Double, _Hash As Byte())
+        Sub New(_File As String, _Difference As Double, _FileSize As Double, _FileEditedDate As Date, _Hash As Byte())
             sFile = _File
             iDifference = _Difference
             iFileSize = _FileSize
+            mFileEditedDate = _FileEditedDate
 
             iHash = _Hash
 
@@ -48,7 +50,8 @@
                    _HashingMethod As ENUM_HASHING_METHOD,
                    _HighQualityHashing As Boolean,
                    _UseCaching As Boolean,
-                   _MaxFileSize As Long)
+                   _MaxFileSize As Long,
+                   _SortBy As ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE)
         g_fFormMain = _FormMain
         m_Directory = _Directory
         m_IncludeSubDirectories = _IncludeSubDirectories
@@ -59,6 +62,7 @@
         m_HighQualityHashing = _HighQualityHashing
         m_UseCaching = _UseCaching
         m_MaxFileSize = _MaxFileSize
+        m_SortBy = _SortBy
     End Sub
 
     ReadOnly Property m_Scanning As Boolean
@@ -73,6 +77,7 @@
     Property m_IncludeSubDirectories As Boolean
     Property m_MaxFileSize As Long
     Property m_MaxImageDiff As Integer
+    Property m_SortBy As ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE
     Property m_Threads As Integer
     Property m_ThumbSize As Integer
     Property m_UseCaching As Boolean
@@ -389,6 +394,7 @@
             Dim iHashingMethod As ENUM_HASHING_METHOD = m_HashingMethod
             Dim bUseCaching As Boolean = m_UseCaching
             Dim iMaxFileSize As Long = m_MaxFileSize
+            Dim mSortBy As ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE = m_SortBy
 
             g_fFormMain.BeginInvoke(Sub() g_fFormMain.Button_Select.Text = "Abort")
 
@@ -590,7 +596,7 @@
             Next
 
             ClassHelpers.ClassTreeNodes.CompactNodeCollection(mRootNodeCollection.Nodes)
-            ClassHelpers.ClassTreeNodes.SortNodeCollection(mRootNodeCollection.Nodes)
+            ClassHelpers.ClassTreeNodes.SortNodeCollection(mRootNodeCollection.Nodes, m_SortBy, True)
 
             g_fFormMain.BeginInvoke(Sub() g_fFormMain.ToolStripStatusLabel_Progress.Text = "Populating list...")
 
@@ -879,10 +885,10 @@
 
                                     If (Not mImagePairs.ContainsKey(sFileA)) Then
                                         mImagePairs(sFileA) = New Dictionary(Of String, STRUC_IMAGE_INFO)
-                                        mImagePairs(sFileA)(sFileA) = New STRUC_IMAGE_INFO(sFileA, 1.0, New IO.FileInfo(sFileA).Length, iHashA)
+                                        mImagePairs(sFileA)(sFileA) = New STRUC_IMAGE_INFO(sFileA, 1.0, New IO.FileInfo(sFileA).Length, New IO.FileInfo(sFileA).LastWriteTime, iHashA)
                                     End If
 
-                                    mImagePairs(sFileA)(sFileB) = New STRUC_IMAGE_INFO(sFileB, iAvgDiff, New IO.FileInfo(sFileB).Length, iHashB)
+                                    mImagePairs(sFileA)(sFileB) = New STRUC_IMAGE_INFO(sFileB, iAvgDiff, New IO.FileInfo(sFileB).Length, New IO.FileInfo(sFileB).LastWriteTime, iHashB)
                                 End SyncLock
                             Catch ex As Threading.ThreadAbortException
                                 Throw

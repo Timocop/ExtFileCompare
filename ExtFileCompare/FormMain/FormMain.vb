@@ -86,6 +86,7 @@
         ClassTreeViewColumns_Images.m_Columns.Add("Quality Score", 100)
         ClassTreeViewColumns_Images.m_Columns.Add("Resolution", 100)
 
+        ToolStripMenuItem_FileMore.DropDown = ContextMenuStrip_Images
         ClassTreeViewColumns_Images.m_TreeView.ContextMenuStrip = ContextMenuStrip_Images
         ClassTreeViewColumns_Images.m_TreeView.HideSelection = True
 
@@ -122,6 +123,17 @@
         ToolStripComboBox_ShowDiffPreview.Items.Add(New STRUC_DIFF_MARKING_ITEM(0.75F))
         ToolStripComboBox_ShowDiffPreview.Items.Add(New STRUC_DIFF_MARKING_ITEM(1.0F))
         ToolStripComboBox_ShowDiffPreview.SelectedIndex = 0
+
+        ToolStripComboBox_SortBy.Enabled = False
+        ToolStripComboBox_SortBy.Items.Clear()
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_A))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_A))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_A))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_Z))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_Z))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_Z))
+        ToolStripComboBox_SortBy.SelectedIndex = 0
+        ToolStripComboBox_SortBy.Enabled = True
 
         ImageMagick.MagickNET.Initialize()
         ImageMagick.OpenCL.IsEnabled = False
@@ -223,6 +235,7 @@
                 Dim bHighQualityHashing As Boolean = (ComboBox_HashingQuality.SelectedIndex = 0)
                 Dim bUseCaching As Boolean = CheckBox_Caching.Checked
                 Dim iMaxFileSize As Long = CLng(NumericUpDown_FileMaxSize.Value) * 1024 * 1024
+                Dim mSortBy As ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE = DirectCast(ToolStripComboBox_SortBy.SelectedItem, ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE)
 
                 Using i As New SaveFileDialog
                     i.FileName = "Select folder..."
@@ -241,7 +254,7 @@
                     iMaxImageDiff = 100
                 End If
 
-                g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching, iMaxFileSize)
+                g_ClassScanner = New ClassScanner(Me, sDirectory, bIncludeSubDirectories, iMaxImageDiff, iThreads, iThumbSize, iHashingMethod, bHighQualityHashing, bUseCaching, iMaxFileSize, mSortBy)
                 g_ClassScanner.Start()
             Else
                 g_ClassScanner.Abort()
@@ -470,6 +483,44 @@
             mPreview.Dock = DockStyle.Fill
             mPreview.BringToFront()
             mPreview.Show()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    Private Sub RemoveNodeFile()
+        Try
+            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+            If (mTreeView.SelectedNode Is Nothing) Then
+                Return
+            End If
+
+            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                Return
+            End If
+
+            If (MessageBox.Show(String.Format("Do you want to delete {0}?", mImageTreeNode.m_ImageInfo.sFile), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
+                Return
+            End If
+
+            Dim mDuplicateNodes = mTreeView.Nodes.Find(mImageTreeNode.m_ImageInfo.sFile.ToLowerInvariant, True)
+            If (mDuplicateNodes.Length > 1) Then
+                If (MessageBox.Show(String.Format("File {0} has {1} more entries. Do you want to continue?", mImageTreeNode.m_ImageInfo.sFile, mDuplicateNodes.Length - 1), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
+                    Return
+                End If
+            End If
+
+            My.Computer.FileSystem.DeleteFile(mImageTreeNode.m_ImageInfo.sFile, FileIO.UIOption.OnlyErrorDialogs, FileIO.RecycleOption.SendToRecycleBin)
+
+            'Remove all nodes using this file
+            For i = 0 To mDuplicateNodes.Length - 1
+                Dim mNode = mDuplicateNodes(i)
+
+                ResetTreeNodeColor(mNode)
+                mNode.BackColor = Color.FromKnownColor(KnownColor.PaleVioletRed)
+            Next
         Catch ex As Exception
             MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
@@ -860,6 +911,25 @@
         End Try
     End Sub
 
+    Private Sub ToolStripComboBox_SortBy_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ToolStripComboBox_SortBy.SelectedIndexChanged
+        If (Not ToolStripComboBox_SortBy.Enabled) Then
+            Return
+        End If
+
+        If (TypeOf ToolStripComboBox_SortBy.SelectedItem IsNot ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE) Then
+            Return
+        End If
+
+        Dim mSortBy = DirectCast(ToolStripComboBox_SortBy.SelectedItem, ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE)
+
+        Try
+            ClassTreeViewColumns_Images.Visible = False
+            ClassHelpers.ClassTreeNodes.SortNodeCollection(ClassTreeViewColumns_Images.m_TreeView.Nodes, mSortBy, True)
+        Finally
+            ClassTreeViewColumns_Images.Visible = True
+        End Try
+    End Sub
+
     Private Sub ToolStripMenuItem_CalcResNodeAll_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcResNodeAll.Click
         Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
 
@@ -897,6 +967,22 @@
         End If
 
         RunImageResolution(mImageTreeNode, True)
+    End Sub
+
+    Private Sub ToolStripMenuItem_FileDelete_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_FileDelete.Click
+        RemoveNodeFile()
+    End Sub
+
+    Private Sub ToolStripMenuItem_FileNext_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_FileNext.Click
+        ClassTreeViewColumns_Images.m_TreeView.Focus()
+
+        SendKeys.Send("{DOWN}")
+    End Sub
+
+    Private Sub ToolStripMenuItem_FilePrevious_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_FilePrevious.Click
+        ClassTreeViewColumns_Images.m_TreeView.Focus()
+
+        SendKeys.Send("{UP}")
     End Sub
 
     Private Sub ToolStripMenuItem_Open_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_Open.Click
@@ -938,41 +1024,7 @@
     End Sub
 
     Private Sub ToolStripMenuItem_Remove_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_Remove.Click
-        Try
-            Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
-
-            If (mTreeView.SelectedNode Is Nothing) Then
-                Return
-            End If
-
-            Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
-            If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
-                Return
-            End If
-
-            If (MessageBox.Show(String.Format("Do you want to delete {0}?", mImageTreeNode.m_ImageInfo.sFile), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
-                Return
-            End If
-
-            Dim mDuplicateNodes = mTreeView.Nodes.Find(mImageTreeNode.m_ImageInfo.sFile.ToLowerInvariant, True)
-            If (mDuplicateNodes.Length > 1) Then
-                If (MessageBox.Show(String.Format("File {0} has {1} more entries. Do you want to continue?", mImageTreeNode.m_ImageInfo.sFile, mDuplicateNodes.Length - 1), "Delete files", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.No) Then
-                    Return
-                End If
-            End If
-
-            My.Computer.FileSystem.DeleteFile(mImageTreeNode.m_ImageInfo.sFile, FileIO.UIOption.OnlyErrorDialogs, FileIO.RecycleOption.SendToRecycleBin)
-
-            'Remove all nodes using this file
-            For i = 0 To mDuplicateNodes.Length - 1
-                Dim mNode = mDuplicateNodes(i)
-
-                ResetTreeNodeColor(mNode)
-                mNode.BackColor = Color.FromKnownColor(KnownColor.PaleVioletRed)
-            Next
-        Catch ex As Exception
-            MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
+        RemoveNodeFile()
     End Sub
 
     Private Sub TreeView_AfterNode(sender As Object, e As TreeViewEventArgs)

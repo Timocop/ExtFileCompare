@@ -206,6 +206,45 @@
 
     Class ClassTreeNodes
 
+        Structure STRUC_SORT_BY_TYPE
+
+            Enum ENUM_SORT_BY
+                FILENAME_A
+                FILESIZE_A
+                FILEDATE_A
+                FILENAME_Z
+                FILESIZE_Z
+                FILEDATE_Z
+            End Enum
+
+            Dim iSortBy As ENUM_SORT_BY
+
+            Sub New(_SortBy As ENUM_SORT_BY)
+                iSortBy = _SortBy
+            End Sub
+
+            Public Overrides Function ToString() As String
+                Select Case (iSortBy)
+                    Case ENUM_SORT_BY.FILENAME_A
+                        Return "Sort: File Name A-Z"
+                    Case ENUM_SORT_BY.FILESIZE_A
+                        Return "Sort: File Size A-Z"
+                    Case ENUM_SORT_BY.FILEDATE_A
+                        Return "Sort: File Date A-Z"
+
+                    Case ENUM_SORT_BY.FILENAME_Z
+                        Return "Sort: File Name Z-A"
+                    Case ENUM_SORT_BY.FILESIZE_Z
+                        Return "Sort: File Size Z-A"
+                    Case ENUM_SORT_BY.FILEDATE_Z
+                        Return "Sort: File Date Z-A"
+                End Select
+
+                Return "Unknown"
+            End Function
+
+        End Structure
+
         Public Shared Sub CompactNodeCollection(mNodes As TreeNodeCollection)
             If (mNodes.Count < 1) Then
                 Return
@@ -340,7 +379,7 @@
             Return False
         End Function
 
-        Public Shared Sub SortNodeCollection(mNodes As TreeNodeCollection)
+        Public Shared Sub SortNodeCollection(mNodes As TreeNodeCollection, mSortBy As STRUC_SORT_BY_TYPE, bIsRoot As Boolean)
             If (mNodes.Count < 1) Then
                 Return
             End If
@@ -350,15 +389,54 @@
                 mSortedNodes.Add(mNode)
             Next
 
-            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                  Return y.m_ImageInfo.iDifference.CompareTo(x.m_ImageInfo.iDifference)
-                              End Function)
+            If (bIsRoot) Then
+                Select Case (mSortBy.iSortBy)
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_A
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return x.m_ImageInfo.sFile.CompareTo(y.m_ImageInfo.sFile)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_Z
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return y.m_ImageInfo.sFile.CompareTo(x.m_ImageInfo.sFile)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_A
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return x.m_ImageInfo.iFileSize.CompareTo(y.m_ImageInfo.iFileSize)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_Z
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return y.m_ImageInfo.iFileSize.CompareTo(x.m_ImageInfo.iFileSize)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_A
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return x.m_ImageInfo.mFileEditedDate.CompareTo(y.m_ImageInfo.mFileEditedDate)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_Z
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return y.m_ImageInfo.mFileEditedDate.CompareTo(x.m_ImageInfo.mFileEditedDate)
+                                          End Function)
+
+                    Case Else
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Return x.m_ImageInfo.sFile.CompareTo(y.m_ImageInfo.sFile)
+                                          End Function)
+                End Select
+            Else
+                mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                      Return y.m_ImageInfo.iDifference.CompareTo(x.m_ImageInfo.iDifference)
+                                  End Function)
+            End If
 
             mNodes.Clear()
             For Each mNode As ClassImageTreeNode In mSortedNodes
                 mNodes.Add(mNode)
 
-                SortNodeCollection(mNode.Nodes)
+                SortNodeCollection(mNode.Nodes, mSortBy, False)
             Next
         End Sub
 
