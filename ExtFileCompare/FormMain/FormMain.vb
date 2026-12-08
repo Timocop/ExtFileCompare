@@ -64,6 +64,7 @@
     Private g_bInitFinished As Boolean = False
     Private g_ClassScanner As ClassScanner
 
+    Private g_mImageLastEditThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
     Private g_mImageQualityThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
     Private g_mImageResolutionThreads As New List(Of KeyValuePair(Of Object, Threading.Thread))
     Private g_mPreviewASelector As Threading.Thread = Nothing
@@ -80,11 +81,12 @@
         InitializeComponent()
 
         ' Add any initialization after the InitializeComponent() call.
-        ClassTreeViewColumns_Images.m_Columns.Add("File", 400)
+        ClassTreeViewColumns_Images.m_Columns.Add("File", 325)
         ClassTreeViewColumns_Images.m_Columns.Add("Similarity", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Size", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Quality Score", 100)
         ClassTreeViewColumns_Images.m_Columns.Add("Resolution", 100)
+        ClassTreeViewColumns_Images.m_Columns.Add("Last Edited", 100)
 
         ToolStripMenuItem_FileMore.DropDown = ContextMenuStrip_Images
         ClassTreeViewColumns_Images.m_TreeView.ContextMenuStrip = ContextMenuStrip_Images
@@ -304,6 +306,15 @@
             End SyncLock
         Next
         For Each mThread In g_mImageResolutionThreads
+            mThread.Value.Join()
+        Next
+
+        For Each mThread In g_mImageLastEditThreads
+            SyncLock mThread.Key
+                mThread.Value.Abort()
+            End SyncLock
+        Next
+        For Each mThread In g_mImageLastEditThreads
             mThread.Value.Join()
         Next
 
@@ -535,6 +546,69 @@
         End Try
     End Sub
 
+    Private Sub RunImageLastEdit(mImageNode As ClassImageTreeNode, bForceCalculation As Boolean)
+        Dim sFile As String = mImageNode.m_ImageInfo.sFile
+        Dim mSafeRegionLock As New Object
+
+        Dim CONST_COLUMN_NUMB As Integer = 5
+
+        If (Not bForceCalculation) Then
+            Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+            If (Not String.IsNullOrEmpty(sColumnText(CONST_COLUMN_NUMB))) Then
+                Return
+            End If
+        End If
+
+        Dim mThread As New Threading.Thread(
+            Sub()
+                Try
+                    Me.BeginInvoke(Sub()
+                                       Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                       sColumnText(CONST_COLUMN_NUMB) = "Calculating..."
+
+                                       mImageNode.Tag = sColumnText
+
+                                       If (mImageNode.TreeView IsNot Nothing) Then
+                                           mImageNode.TreeView.Invalidate()
+                                       End If
+                                   End Sub)
+
+                    Dim sLastEdit As String = mImageNode.m_ImageInfo.mFileEditedDate.ToShortDateString & " " & mImageNode.m_ImageInfo.mFileEditedDate.ToShortTimeString
+
+                    Me.BeginInvoke(Sub()
+                                       Dim sColumnText As String() = CType(mImageNode.Tag, String())
+
+                                       sColumnText(CONST_COLUMN_NUMB) = sLastEdit
+
+                                       mImageNode.Tag = sColumnText
+
+                                       If (mImageNode.TreeView IsNot Nothing) Then
+                                           mImageNode.TreeView.Invalidate()
+                                       End If
+                                   End Sub)
+                Catch ex As Threading.ThreadAbortException
+                    Throw
+                Catch ex As Exception
+                End Try
+            End Sub)
+        mThread.IsBackground = True
+        mThread.Start()
+
+        ' Cleanup
+        For i = g_mImageLastEditThreads.Count - 1 To 0 Step -1
+            If (g_mImageLastEditThreads(i).Value.IsAlive) Then
+                Continue For
+            End If
+
+            g_mImageLastEditThreads.RemoveAt(i)
+        Next
+
+        ' Add to list
+        g_mImageLastEditThreads.Add(New KeyValuePair(Of Object, Threading.Thread)(mSafeRegionLock, mThread))
+    End Sub
+
     Private Sub RunImagePreview(mSelectedNode As TreeNode)
         Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
         Dim mFileNode = DirectCast(mSelectedNode, ClassImageTreeNode)
@@ -686,10 +760,12 @@
         Dim sFile As String = mImageNode.m_ImageInfo.sFile
         Dim mSafeRegionLock As New Object
 
+        Dim CONST_COLUMN_NUMB As Integer = 3
+
         If (Not bForceCalculation) Then
             Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-            If (Not String.IsNullOrEmpty(sColumnText(3))) Then
+            If (Not String.IsNullOrEmpty(sColumnText(CONST_COLUMN_NUMB))) Then
                 Return
             End If
         End If
@@ -700,7 +776,7 @@
                     Me.BeginInvoke(Sub()
                                        Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-                                       sColumnText(3) = "Calculating..."
+                                       sColumnText(CONST_COLUMN_NUMB) = "Calculating..."
 
                                        mImageNode.Tag = sColumnText
 
@@ -734,7 +810,7 @@
                         Me.BeginInvoke(Sub()
                                            Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-                                           sColumnText(3) = CStr(CInt(iImageScore * 10000))
+                                           sColumnText(CONST_COLUMN_NUMB) = CStr(CInt(iImageScore * 10000))
 
                                            mImageNode.Tag = sColumnText
 
@@ -748,10 +824,6 @@
                             mImage = Nothing
                         End If
                     End Try
-
-                    SyncLock mSafeRegionLock
-
-                    End SyncLock
                 Catch ex As Threading.ThreadAbortException
                     Throw
                 Catch ex As Exception
@@ -777,10 +849,12 @@
         Dim sFile As String = mImageNode.m_ImageInfo.sFile
         Dim mSafeRegionLock As New Object
 
+        Dim CONST_COLUMN_NUMB As Integer = 4
+
         If (Not bForceCalculation) Then
             Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-            If (Not String.IsNullOrEmpty(sColumnText(4))) Then
+            If (Not String.IsNullOrEmpty(sColumnText(CONST_COLUMN_NUMB))) Then
                 Return
             End If
         End If
@@ -791,7 +865,7 @@
                     Me.BeginInvoke(Sub()
                                        Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-                                       sColumnText(4) = "Calculating..."
+                                       sColumnText(CONST_COLUMN_NUMB) = "Calculating..."
 
                                        mImageNode.Tag = sColumnText
 
@@ -828,7 +902,7 @@
                         Me.BeginInvoke(Sub()
                                            Dim sColumnText As String() = CType(mImageNode.Tag, String())
 
-                                           sColumnText(4) = sResolution
+                                           sColumnText(CONST_COLUMN_NUMB) = sResolution
 
                                            mImageNode.Tag = sColumnText
 
@@ -842,10 +916,6 @@
                             mImage = Nothing
                         End If
                     End Try
-
-                    SyncLock mSafeRegionLock
-
-                    End SyncLock
                 Catch ex As Threading.ThreadAbortException
                     Throw
                 Catch ex As Exception
@@ -978,6 +1048,45 @@
         RunImageResolution(mImageTreeNode, True)
     End Sub
 
+    Private Sub ToolStripMenuItem_CalcTimeNodeAll_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcTimeNodeAll.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        Dim mRootNode = ClassHelpers.ClassTreeNodes.GetRootNode(mImageTreeNode)
+        If (mRootNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mNodeList As New List(Of TreeNode)
+        ClassHelpers.ClassTreeNodes.GetNodeChildren(mRootNode, mNodeList)
+        For Each mNode As ClassImageTreeNode In mNodeList
+            RunImageLastEdit(mNode, True)
+        Next
+    End Sub
+
+    Private Sub ToolStripMenuItem_CalcTimeNodeOnly_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_CalcTimeNodeOnly.Click
+        Dim mTreeView = ClassTreeViewColumns_Images.m_TreeView
+
+        If (mTreeView.SelectedNode Is Nothing) Then
+            Return
+        End If
+
+        Dim mImageTreeNode = DirectCast(mTreeView.SelectedNode, ClassImageTreeNode)
+        If (Not IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+            Return
+        End If
+
+        RunImageLastEdit(mImageTreeNode, True)
+    End Sub
+
     Private Sub ToolStripMenuItem_FileDelete_Click(sender As Object, e As EventArgs) Handles ToolStripMenuItem_FileDelete.Click
         RemoveNodeFile()
     End Sub
@@ -1054,6 +1163,15 @@
                     Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
                     If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
                         RunImageResolution(mImageTreeNode, False)
+                    End If
+                End If
+            End If
+
+            If (ToolStripMenuItem_CalcTimeSelected.Checked) Then
+                If (e.Node IsNot Nothing) Then
+                    Dim mImageTreeNode = DirectCast(e.Node, ClassImageTreeNode)
+                    If (IO.File.Exists(mImageTreeNode.m_ImageInfo.sFile)) Then
+                        RunImageLastEdit(mImageTreeNode, False)
                     End If
                 End If
             End If

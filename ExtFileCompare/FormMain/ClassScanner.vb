@@ -573,7 +573,9 @@
                                                     String.Format("{0} %", CStr(Math.Floor(mRootFileItem.iDifference * 100))),
                                                     ClassHelpers.ClassFormating.FormatBytes(mRootFileItem.iFileSize),
                                                     "",
-                                                    ""}
+                                                    "",
+                                                    "",
+                                                    "", "", "", "", "", "", "", ""}
                 mRootTreeNode.m_ImageInfo = mRootFileItem
 
                 For i = 1 To mInfoItem.Value.Values.Count - 1
@@ -586,7 +588,9 @@
                                                     String.Format("{0} %", CStr(Math.Floor(mSubFileItem.iDifference * 100))),
                                                     ClassHelpers.ClassFormating.FormatBytes(mSubFileItem.iFileSize),
                                                     "",
-                                                    ""}
+                                                    "",
+                                                    "",
+                                                    "", "", "", "", "", "", "", ""}
                     mSubTreeNode.m_ImageInfo = mSubFileItem
 
                     mRootTreeNode.Nodes.Add(mSubTreeNode)

@@ -58,6 +58,11 @@ Partial Class FormMain
         Me.ToolStripMenuItem_CalcResNodeAll = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripSeparator4 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_CalcResSelected = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcFileTime = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcTimeNodeOnly = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripMenuItem_CalcTimeNodeAll = New System.Windows.Forms.ToolStripMenuItem()
+        Me.ToolStripSeparator5 = New System.Windows.Forms.ToolStripSeparator()
+        Me.ToolStripMenuItem_CalcTimeSelected = New System.Windows.Forms.ToolStripMenuItem()
         Me.ToolStripSeparator2 = New System.Windows.Forms.ToolStripSeparator()
         Me.ToolStripMenuItem_Remove = New System.Windows.Forms.ToolStripMenuItem()
         Me.StatusStrip1 = New System.Windows.Forms.StatusStrip()
@@ -328,9 +333,9 @@ Partial Class FormMain
         '
         'ContextMenuStrip_Images
         '
-        Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripMenuItem_CalcImageRes, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
+        Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripMenuItem_CalcImageRes, Me.ToolStripMenuItem_CalcFileTime, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
         Me.ContextMenuStrip_Images.Name = "ContextMenuStrip_Images"
-        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 175)
+        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 197)
         '
         'ToolStripMenuItem_Open
         '
@@ -430,6 +435,40 @@ Partial Class FormMain
         Me.ToolStripMenuItem_CalcResSelected.Name = "ToolStripMenuItem_CalcResSelected"
         Me.ToolStripMenuItem_CalcResSelected.Size = New System.Drawing.Size(232, 22)
         Me.ToolStripMenuItem_CalcResSelected.Text = "Calculate when selected"
+        '
+        'ToolStripMenuItem_CalcFileTime
+        '
+        Me.ToolStripMenuItem_CalcFileTime.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_CalcTimeNodeOnly, Me.ToolStripMenuItem_CalcTimeNodeAll, Me.ToolStripSeparator5, Me.ToolStripMenuItem_CalcTimeSelected})
+        Me.ToolStripMenuItem_CalcFileTime.Image = Global.ExtFileCompare.My.Resources.Resources.imageres_5343_16x16_32
+        Me.ToolStripMenuItem_CalcFileTime.Name = "ToolStripMenuItem_CalcFileTime"
+        Me.ToolStripMenuItem_CalcFileTime.Size = New System.Drawing.Size(229, 22)
+        Me.ToolStripMenuItem_CalcFileTime.Text = "Calculate file last edit time"
+        '
+        'ToolStripMenuItem_CalcTimeNodeOnly
+        '
+        Me.ToolStripMenuItem_CalcTimeNodeOnly.Name = "ToolStripMenuItem_CalcTimeNodeOnly"
+        Me.ToolStripMenuItem_CalcTimeNodeOnly.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcTimeNodeOnly.Text = "Selected node only"
+        '
+        'ToolStripMenuItem_CalcTimeNodeAll
+        '
+        Me.ToolStripMenuItem_CalcTimeNodeAll.Name = "ToolStripMenuItem_CalcTimeNodeAll"
+        Me.ToolStripMenuItem_CalcTimeNodeAll.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcTimeNodeAll.Text = "Selected + parent/child nodes"
+        '
+        'ToolStripSeparator5
+        '
+        Me.ToolStripSeparator5.Name = "ToolStripSeparator5"
+        Me.ToolStripSeparator5.Size = New System.Drawing.Size(229, 6)
+        '
+        'ToolStripMenuItem_CalcTimeSelected
+        '
+        Me.ToolStripMenuItem_CalcTimeSelected.Checked = True
+        Me.ToolStripMenuItem_CalcTimeSelected.CheckOnClick = True
+        Me.ToolStripMenuItem_CalcTimeSelected.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.ToolStripMenuItem_CalcTimeSelected.Name = "ToolStripMenuItem_CalcTimeSelected"
+        Me.ToolStripMenuItem_CalcTimeSelected.Size = New System.Drawing.Size(232, 22)
+        Me.ToolStripMenuItem_CalcTimeSelected.Text = "Calculate when selected"
         '
         'ToolStripSeparator2
         '
@@ -658,7 +697,7 @@ Partial Class FormMain
         Me.TabPage2.Controls.Add(Me.ClassListViewEx_FailedFiles)
         Me.TabPage2.Location = New System.Drawing.Point(4, 22)
         Me.TabPage2.Name = "TabPage2"
-        Me.TabPage2.Size = New System.Drawing.Size(952, 640)
+        Me.TabPage2.Size = New System.Drawing.Size(1232, 640)
         Me.TabPage2.TabIndex = 1
         Me.TabPage2.Text = "Unsupported images"
         Me.TabPage2.UseVisualStyleBackColor = True
@@ -672,7 +711,7 @@ Partial Class FormMain
         Me.ClassListViewEx_FailedFiles.Location = New System.Drawing.Point(0, 0)
         Me.ClassListViewEx_FailedFiles.m_SetSortingColumn = True
         Me.ClassListViewEx_FailedFiles.Name = "ClassListViewEx_FailedFiles"
-        Me.ClassListViewEx_FailedFiles.Size = New System.Drawing.Size(952, 640)
+        Me.ClassListViewEx_FailedFiles.Size = New System.Drawing.Size(1232, 640)
         Me.ClassListViewEx_FailedFiles.TabIndex = 0
         Me.ClassListViewEx_FailedFiles.UseCompatibleStateImageBehavior = False
         Me.ClassListViewEx_FailedFiles.View = System.Windows.Forms.View.Details
@@ -792,4 +831,9 @@ Partial Class FormMain
     Friend WithEvents ToolStripMenuItem_FilePrevious As ToolStripMenuItem
     Friend WithEvents ToolStripMenuItem_FileNext As ToolStripMenuItem
     Friend WithEvents ToolStripMenuItem_FileMore As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcFileTime As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcTimeNodeOnly As ToolStripMenuItem
+    Friend WithEvents ToolStripMenuItem_CalcTimeNodeAll As ToolStripMenuItem
+    Friend WithEvents ToolStripSeparator5 As ToolStripSeparator
+    Friend WithEvents ToolStripMenuItem_CalcTimeSelected As ToolStripMenuItem
 End Class
