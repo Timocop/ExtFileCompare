@@ -80,7 +80,7 @@
         InitializeComponent()
 
         ' Add any initialization after the InitializeComponent() call.
-        ClassTreeViewColumns_Images.m_Columns.Add("File", 250)
+        ClassTreeViewColumns_Images.m_Columns.Add("File", 400)
         ClassTreeViewColumns_Images.m_Columns.Add("Similarity", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Size", 75)
         ClassTreeViewColumns_Images.m_Columns.Add("Quality Score", 100)
