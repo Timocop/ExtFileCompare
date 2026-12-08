@@ -146,6 +146,10 @@
         AddHandler ClassTreeViewColumns_Images.m_TreeView.AfterSelect, AddressOf TreeView_AfterNode
         AddHandler ClassTreeViewColumns_Images.m_TreeView.NodeMouseDoubleClick, AddressOf TreeView_NodeMouseDoubleClick
 
+        ToolStripMenuItem_Open.ShortcutKeys = Keys.Control Or Keys.Enter
+        ToolStripMenuItem_OpenExplorer.ShortcutKeys = Keys.Control Or Keys.Shift Or Keys.Enter
+        ToolStripMenuItem_Remove.ShortcutKeys = Keys.Delete
+
         g_bInitFinished = True
     End Sub
 

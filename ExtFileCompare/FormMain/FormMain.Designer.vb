@@ -72,7 +72,6 @@ Partial Class FormMain
         Me.TabControl1 = New System.Windows.Forms.TabControl()
         Me.TabPage1 = New System.Windows.Forms.TabPage()
         Me.SplitContainer1 = New System.Windows.Forms.SplitContainer()
-        Me.ClassTreeViewColumns_Images = New ExtFileCompare.ClassTreeViewColumns()
         Me.MenuStrip1 = New System.Windows.Forms.MenuStrip()
         Me.ToolStripComboBox_SortBy = New System.Windows.Forms.ToolStripComboBox()
         Me.ToolStripMenuItem_FileDelete = New System.Windows.Forms.ToolStripMenuItem()
@@ -85,6 +84,7 @@ Partial Class FormMain
         Me.GroupBox_ImageParent = New System.Windows.Forms.GroupBox()
         Me.PictureBox_ImageBPreview = New System.Windows.Forms.PictureBox()
         Me.TabPage2 = New System.Windows.Forms.TabPage()
+        Me.ClassTreeViewColumns_Images = New ExtFileCompare.ClassTreeViewColumns()
         Me.ClassListViewEx_FailedFiles = New ExtFileCompare.ClassListViewEx()
         Me.ColumnHeader11 = CType(New System.Windows.Forms.ColumnHeader(), System.Windows.Forms.ColumnHeader)
         Me.GroupBox1.SuspendLayout()
@@ -536,17 +536,6 @@ Partial Class FormMain
         Me.SplitContainer1.SplitterDistance = 615
         Me.SplitContainer1.TabIndex = 4
         '
-        'ClassTreeViewColumns_Images
-        '
-        Me.ClassTreeViewColumns_Images.AutoScroll = True
-        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
-        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
-        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 27)
-        Me.ClassTreeViewColumns_Images.m_GridView = True
-        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
-        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(615, 613)
-        Me.ClassTreeViewColumns_Images.TabIndex = 0
-        '
         'MenuStrip1
         '
         Me.MenuStrip1.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripComboBox_SortBy, Me.ToolStripMenuItem_FileDelete, Me.ToolStripMenuItem_FilePrevious, Me.ToolStripMenuItem_FileNext, Me.ToolStripMenuItem_FileMore})
@@ -560,7 +549,7 @@ Partial Class FormMain
         '
         Me.ToolStripComboBox_SortBy.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.ToolStripComboBox_SortBy.Name = "ToolStripComboBox_SortBy"
-        Me.ToolStripComboBox_SortBy.Size = New System.Drawing.Size(150, 23)
+        Me.ToolStripComboBox_SortBy.Size = New System.Drawing.Size(200, 23)
         '
         'ToolStripMenuItem_FileDelete
         '
@@ -658,10 +647,21 @@ Partial Class FormMain
         Me.TabPage2.Controls.Add(Me.ClassListViewEx_FailedFiles)
         Me.TabPage2.Location = New System.Drawing.Point(4, 22)
         Me.TabPage2.Name = "TabPage2"
-        Me.TabPage2.Size = New System.Drawing.Size(752, 440)
+        Me.TabPage2.Size = New System.Drawing.Size(952, 640)
         Me.TabPage2.TabIndex = 1
         Me.TabPage2.Text = "Unsupported images"
         Me.TabPage2.UseVisualStyleBackColor = True
+        '
+        'ClassTreeViewColumns_Images
+        '
+        Me.ClassTreeViewColumns_Images.AutoScroll = True
+        Me.ClassTreeViewColumns_Images.BackColor = System.Drawing.SystemColors.Window
+        Me.ClassTreeViewColumns_Images.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.ClassTreeViewColumns_Images.Location = New System.Drawing.Point(0, 27)
+        Me.ClassTreeViewColumns_Images.m_GridView = True
+        Me.ClassTreeViewColumns_Images.Name = "ClassTreeViewColumns_Images"
+        Me.ClassTreeViewColumns_Images.Size = New System.Drawing.Size(615, 613)
+        Me.ClassTreeViewColumns_Images.TabIndex = 0
         '
         'ClassListViewEx_FailedFiles
         '
@@ -672,7 +672,7 @@ Partial Class FormMain
         Me.ClassListViewEx_FailedFiles.Location = New System.Drawing.Point(0, 0)
         Me.ClassListViewEx_FailedFiles.m_SetSortingColumn = True
         Me.ClassListViewEx_FailedFiles.Name = "ClassListViewEx_FailedFiles"
-        Me.ClassListViewEx_FailedFiles.Size = New System.Drawing.Size(752, 440)
+        Me.ClassListViewEx_FailedFiles.Size = New System.Drawing.Size(952, 640)
         Me.ClassListViewEx_FailedFiles.TabIndex = 0
         Me.ClassListViewEx_FailedFiles.UseCompatibleStateImageBehavior = False
         Me.ClassListViewEx_FailedFiles.View = System.Windows.Forms.View.Details

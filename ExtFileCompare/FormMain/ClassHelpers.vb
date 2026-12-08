@@ -411,7 +411,7 @@
 
                     Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_Z
                         mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              Return y.m_ImageInfo.sFile.CompareTo(x.m_ImageInfo.sFile)
+                                              Return -x.m_ImageInfo.sFile.CompareTo(y.m_ImageInfo.sFile)
                                           End Function)
 
                     Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_A
@@ -421,7 +421,7 @@
 
                     Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_Z
                         mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              Return y.m_ImageInfo.iFileSize.CompareTo(x.m_ImageInfo.iFileSize)
+                                              Return -x.m_ImageInfo.iFileSize.CompareTo(y.m_ImageInfo.iFileSize)
                                           End Function)
 
                     Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_A
@@ -431,54 +431,90 @@
 
                     Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_Z
                         mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              Return y.m_ImageInfo.mFileEditedDate.CompareTo(x.m_ImageInfo.mFileEditedDate)
+                                              Return -x.m_ImageInfo.mFileEditedDate.CompareTo(y.m_ImageInfo.mFileEditedDate)
                                           End Function)
 
-                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A
-                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              Dim mDateX As Date = x.m_ImageInfo.mFileEditedDate
-                                              Dim mDateY As Date = y.m_ImageInfo.mFileEditedDate
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A, STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_Z
+                        Dim mNodesSortX As New Dictionary(Of ClassImageTreeNode, Date)
+                        Dim mNodesSortY As New Dictionary(Of ClassImageTreeNode, Date)
 
-                                              GetNodesDatesRange(x.Nodes, mDateX, True)
-                                              GetNodesDatesRange(y.Nodes, mDateY, False)
+                        For Each mItem In mSortedNodes
+                            Dim mDateX As Date = mItem.m_ImageInfo.mFileEditedDate
+                            Dim mDateY As Date = mItem.m_ImageInfo.mFileEditedDate
 
-                                              Return mDateX.CompareTo(mDateY)
-                                          End Function)
+                            GetNodesDatesRange(mItem.Nodes, mDateX, True)
+                            GetNodesDatesRange(mItem.Nodes, mDateY, False)
 
-                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_Z
-                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              Dim mDateX As Date = x.m_ImageInfo.mFileEditedDate
-                                              Dim mDateY As Date = y.m_ImageInfo.mFileEditedDate
+                            mNodesSortX(mItem) = mDateX
+                            mNodesSortY(mItem) = mDateY
+                        Next
 
-                                              GetNodesDatesRange(x.Nodes, mDateX, True)
-                                              GetNodesDatesRange(y.Nodes, mDateY, False)
+                        If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A) Then
+                            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                                  If (Not mNodesSortX.ContainsKey(x)) Then
+                                                      Return 0
+                                                  End If
 
-                                              Return mDateY.CompareTo(mDateX)
-                                          End Function)
+                                                  If (Not mNodesSortY.ContainsKey(y)) Then
+                                                      Return 0
+                                                  End If
 
-                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A
-                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              ' Ignore root nodes. Always 1:1
-                                              Dim mDiffX As Double = Double.MinValue
-                                              Dim mDiffY As Double = Double.MinValue
+                                                  Return mNodesSortX(x).CompareTo(mNodesSortY(y))
+                                              End Function)
+                        Else
+                            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                                  If (Not mNodesSortX.ContainsKey(x)) Then
+                                                      Return 0
+                                                  End If
 
-                                              GetNodesScoreRange(x.Nodes, mDiffX, True)
-                                              GetNodesScoreRange(y.Nodes, mDiffY, False)
+                                                  If (Not mNodesSortY.ContainsKey(y)) Then
+                                                      Return 0
+                                                  End If
 
-                                              Return mDiffX.CompareTo(mDiffY)
-                                          End Function)
+                                                  Return -mNodesSortX(x).CompareTo(mNodesSortY(y))
+                                              End Function)
+                        End If
 
-                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMPDIFF_Z
-                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
-                                              ' Ignore root nodes. Always 1:1
-                                              Dim mDiffX As Double = Double.MinValue
-                                              Dim mDiffY As Double = Double.MinValue
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A, STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMPDIFF_Z
+                        Dim mNodesSortX As New Dictionary(Of ClassImageTreeNode, Double)
+                        Dim mNodesSortY As New Dictionary(Of ClassImageTreeNode, Double)
 
-                                              GetNodesScoreRange(x.Nodes, mDiffX, True)
-                                              GetNodesScoreRange(y.Nodes, mDiffY, False)
+                        For Each mItem In mSortedNodes
+                            Dim mDiffX As Double = Double.MinValue
+                            Dim mDiffY As Double = Double.MinValue
 
-                                              Return mDiffY.CompareTo(mDiffX)
-                                          End Function)
+                            GetNodesScoreRange(mItem.Nodes, mDiffX, True)
+                            GetNodesScoreRange(mItem.Nodes, mDiffY, False)
+
+                            mNodesSortX(mItem) = mDiffX
+                            mNodesSortY(mItem) = mDiffY
+                        Next
+
+                        If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A) Then
+                            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                                  If (Not mNodesSortX.ContainsKey(x)) Then
+                                                      Return 0
+                                                  End If
+
+                                                  If (Not mNodesSortY.ContainsKey(y)) Then
+                                                      Return 0
+                                                  End If
+
+                                                  Return mNodesSortX(x).CompareTo(mNodesSortY(y))
+                                              End Function)
+                        Else
+                            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                                  If (Not mNodesSortX.ContainsKey(x)) Then
+                                                      Return 0
+                                                  End If
+
+                                                  If (Not mNodesSortY.ContainsKey(y)) Then
+                                                      Return 0
+                                                  End If
+
+                                                  Return -mNodesSortX(x).CompareTo(mNodesSortY(y))
+                                              End Function)
+                        End If
 
                     Case Else
                         mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
@@ -500,6 +536,10 @@
         End Sub
 
         Private Shared Sub GetNodesDatesRange(mNodes As TreeNodeCollection, ByRef mDate As Date, bMax As Boolean)
+            If (mNodes Is Nothing) Then
+                Return
+            End If
+
             For Each mNode As ClassImageTreeNode In mNodes
                 If (bMax) Then
                     If (mDate = Date.MinValue OrElse mDate = Date.MaxValue OrElse
@@ -514,12 +554,18 @@
                         mDate = mNode.m_ImageInfo.mFileEditedDate
                     End If
                 End If
+            Next
 
+            For Each mNode As ClassImageTreeNode In mNodes
                 GetNodesDatesRange(mNode.Nodes, mDate, bMax)
             Next
         End Sub
 
         Private Shared Sub GetNodesScoreRange(mNodes As TreeNodeCollection, ByRef iDiff As Double, bMax As Boolean)
+            If (mNodes Is Nothing) Then
+                Return
+            End If
+
             For Each mNode As ClassImageTreeNode In mNodes
                 If (bMax) Then
                     If (iDiff = Double.MinValue OrElse iDiff = Double.MaxValue OrElse
@@ -534,7 +580,9 @@
                         iDiff = mNode.m_ImageInfo.iDifference
                     End If
                 End If
+            Next
 
+            For Each mNode As ClassImageTreeNode In mNodes
                 GetNodesScoreRange(mNode.Nodes, iDiff, bMax)
             Next
         End Sub
