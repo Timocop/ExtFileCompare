@@ -125,7 +125,7 @@
 
             Dim mItems As New List(Of KeyValuePair(Of String, Byte()))
 
-            Dim sDirectory As String = m_Directory
+            Dim sDirectory As String = m_Directory & "\"
 
             For Each mItem In g_mHashCache
                 Dim sFileDirectory As String = IO.Path.GetDirectoryName(mItem.Key)
