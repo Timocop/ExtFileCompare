@@ -128,7 +128,7 @@
             Dim sDirectory As String = m_Directory & "\"
 
             For Each mItem In g_mHashCache
-                Dim sFileDirectory As String = IO.Path.GetDirectoryName(mItem.Key)
+                Dim sFileDirectory As String = IO.Path.GetDirectoryName(mItem.Key) & "\"
 
                 If (m_IncludeSubDirectories) Then
                     If (Not sFileDirectory.StartsWith(sDirectory, StringComparison.InvariantCultureIgnoreCase)) Then
