@@ -210,11 +210,16 @@
 
             Enum ENUM_SORT_BY
                 FILENAME_A
-                FILESIZE_A
-                FILEDATE_A
                 FILENAME_Z
+                FILESIZE_A
                 FILESIZE_Z
+                FILEDATE_A
                 FILEDATE_Z
+
+                FILECOMBDATE_A
+                FILECOMBDATE_Z
+                FILECOMBDIFF_A
+                FILECOMPDIFF_Z
             End Enum
 
             Dim iSortBy As ENUM_SORT_BY
@@ -226,18 +231,26 @@
             Public Overrides Function ToString() As String
                 Select Case (iSortBy)
                     Case ENUM_SORT_BY.FILENAME_A
-                        Return "Sort: File Name A-Z"
-                    Case ENUM_SORT_BY.FILESIZE_A
-                        Return "Sort: File Size A-Z"
-                    Case ENUM_SORT_BY.FILEDATE_A
-                        Return "Sort: File Date A-Z"
-
+                        Return "Sort: Root File Name A-Z"
                     Case ENUM_SORT_BY.FILENAME_Z
-                        Return "Sort: File Name Z-A"
+                        Return "Sort: Root File Name Z-A"
+                    Case ENUM_SORT_BY.FILESIZE_A
+                        Return "Sort: Root File Size A-Z"
                     Case ENUM_SORT_BY.FILESIZE_Z
-                        Return "Sort: File Size Z-A"
+                        Return "Sort: Root File Size Z-A"
+                    Case ENUM_SORT_BY.FILEDATE_A
+                        Return "Sort: Root File Date A-Z"
                     Case ENUM_SORT_BY.FILEDATE_Z
-                        Return "Sort: File Date Z-A"
+                        Return "Sort: Root File Date Z-A"
+
+                    Case ENUM_SORT_BY.FILECOMBDATE_A
+                        Return "Sort: Combined File Date A-Z"
+                    Case ENUM_SORT_BY.FILECOMBDATE_Z
+                        Return "Sort: Combined File Date Z-A"
+                    Case ENUM_SORT_BY.FILECOMBDIFF_A
+                        Return "Sort: Combined File Difference A-Z"
+                    Case ENUM_SORT_BY.FILECOMPDIFF_Z
+                        Return "Sort: Combined File Difference Z-A"
                 End Select
 
                 Return "Unknown"
@@ -421,6 +434,52 @@
                                               Return y.m_ImageInfo.mFileEditedDate.CompareTo(x.m_ImageInfo.mFileEditedDate)
                                           End Function)
 
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Dim mDateX As Date = x.m_ImageInfo.mFileEditedDate
+                                              Dim mDateY As Date = y.m_ImageInfo.mFileEditedDate
+
+                                              GetNodesDatesRange(x.Nodes, mDateX, True)
+                                              GetNodesDatesRange(y.Nodes, mDateY, False)
+
+                                              Return mDateX.CompareTo(mDateY)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_Z
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              Dim mDateX As Date = x.m_ImageInfo.mFileEditedDate
+                                              Dim mDateY As Date = y.m_ImageInfo.mFileEditedDate
+
+                                              GetNodesDatesRange(x.Nodes, mDateX, True)
+                                              GetNodesDatesRange(y.Nodes, mDateY, False)
+
+                                              Return mDateY.CompareTo(mDateX)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              ' Ignore root nodes. Always 1:1
+                                              Dim mDiffX As Double = Double.MinValue
+                                              Dim mDiffY As Double = Double.MinValue
+
+                                              GetNodesScoreRange(x.Nodes, mDiffX, True)
+                                              GetNodesScoreRange(y.Nodes, mDiffY, False)
+
+                                              Return mDiffX.CompareTo(mDiffY)
+                                          End Function)
+
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMPDIFF_Z
+                        mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                              ' Ignore root nodes. Always 1:1
+                                              Dim mDiffX As Double = Double.MinValue
+                                              Dim mDiffY As Double = Double.MinValue
+
+                                              GetNodesScoreRange(x.Nodes, mDiffX, True)
+                                              GetNodesScoreRange(y.Nodes, mDiffY, False)
+
+                                              Return mDiffY.CompareTo(mDiffX)
+                                          End Function)
+
                     Case Else
                         mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
                                               Return x.m_ImageInfo.sFile.CompareTo(y.m_ImageInfo.sFile)
@@ -437,6 +496,46 @@
                 mNodes.Add(mNode)
 
                 SortNodeCollection(mNode.Nodes, mSortBy, False)
+            Next
+        End Sub
+
+        Private Shared Sub GetNodesDatesRange(mNodes As TreeNodeCollection, ByRef mDate As Date, bMax As Boolean)
+            For Each mNode As ClassImageTreeNode In mNodes
+                If (bMax) Then
+                    If (mDate = Date.MinValue OrElse mDate = Date.MaxValue OrElse
+                        mNode.m_ImageInfo.mFileEditedDate > mDate) Then
+
+                        mDate = mNode.m_ImageInfo.mFileEditedDate
+                    End If
+                Else
+                    If (mDate = Date.MinValue OrElse mDate = Date.MaxValue OrElse
+                        mNode.m_ImageInfo.mFileEditedDate < mDate) Then
+
+                        mDate = mNode.m_ImageInfo.mFileEditedDate
+                    End If
+                End If
+
+                GetNodesDatesRange(mNode.Nodes, mDate, bMax)
+            Next
+        End Sub
+
+        Private Shared Sub GetNodesScoreRange(mNodes As TreeNodeCollection, ByRef iDiff As Double, bMax As Boolean)
+            For Each mNode As ClassImageTreeNode In mNodes
+                If (bMax) Then
+                    If (iDiff = Double.MinValue OrElse iDiff = Double.MaxValue OrElse
+                        mNode.m_ImageInfo.iDifference > iDiff) Then
+
+                        iDiff = mNode.m_ImageInfo.iDifference
+                    End If
+                Else
+                    If (iDiff = Double.MinValue OrElse iDiff = Double.MaxValue OrElse
+                        mNode.m_ImageInfo.iDifference < iDiff) Then
+
+                        iDiff = mNode.m_ImageInfo.iDifference
+                    End If
+                End If
+
+                GetNodesScoreRange(mNode.Nodes, iDiff, bMax)
             Next
         End Sub
 

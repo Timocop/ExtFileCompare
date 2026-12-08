@@ -127,11 +127,16 @@
         ToolStripComboBox_SortBy.Enabled = False
         ToolStripComboBox_SortBy.Items.Clear()
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_A))
-        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_A))
-        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_A))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILENAME_Z))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_A))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILESIZE_Z))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_A))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_Z))
+
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_Z))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMPDIFF_Z))
         ToolStripComboBox_SortBy.SelectedIndex = 0
         ToolStripComboBox_SortBy.Enabled = True
 
