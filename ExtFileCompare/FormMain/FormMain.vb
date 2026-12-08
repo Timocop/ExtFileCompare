@@ -135,6 +135,8 @@
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_A))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILEDATE_Z))
 
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_A))
+        ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_Z))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_Z))
         ToolStripComboBox_SortBy.Items.Add(New ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE(ClassHelpers.ClassTreeNodes.STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A))

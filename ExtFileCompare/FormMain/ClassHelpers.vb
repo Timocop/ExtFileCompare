@@ -216,6 +216,8 @@
                 FILEDATE_A
                 FILEDATE_Z
 
+                FILECOMBSIZE_A
+                FILECOMBSIZE_Z
                 FILECOMBDATE_A
                 FILECOMBDATE_Z
                 FILECOMBDIFF_A
@@ -243,6 +245,10 @@
                     Case ENUM_SORT_BY.FILEDATE_Z
                         Return "Sort: Root File Date Z-A"
 
+                    Case ENUM_SORT_BY.FILECOMBSIZE_A
+                        Return "Sort: Combined File Size A-Z"
+                    Case ENUM_SORT_BY.FILECOMBSIZE_Z
+                        Return "Sort: Combined File Size Z-A"
                     Case ENUM_SORT_BY.FILECOMBDATE_A
                         Return "Sort: Combined File Date A-Z"
                     Case ENUM_SORT_BY.FILECOMBDATE_Z
@@ -434,6 +440,33 @@
                                               Return -x.m_ImageInfo.mFileEditedDate.CompareTo(y.m_ImageInfo.mFileEditedDate)
                                           End Function)
 
+                    Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_A, STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_Z
+                        Dim mNodeSizes As New Dictionary(Of ClassImageTreeNode, Double)
+
+                        For Each mItem In mSortedNodes
+                            Dim iSize As Double
+
+                            If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_A) Then
+                                iSize = mItem.m_ImageInfo.iFileSize
+                                GetNodesSizesRange(mItem.Nodes, iSize, True)
+                            Else
+                                iSize = mItem.m_ImageInfo.iFileSize
+                                GetNodesSizesRange(mItem.Nodes, iSize, False)
+                            End If
+
+                            mNodeSizes(mItem) = iSize
+                        Next
+
+                        If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_A) Then
+                            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                                  Return mNodeSizes(x).CompareTo(mNodeSizes(y))
+                                              End Function)
+                        Else
+                            mSortedNodes.Sort(Function(x As ClassImageTreeNode, y As ClassImageTreeNode)
+                                                  Return -mNodeSizes(x).CompareTo(mNodeSizes(y))
+                                              End Function)
+                        End If
+
                     Case STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A, STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_Z
                         Dim mNodeDates As New Dictionary(Of ClassImageTreeNode, Date)
 
@@ -551,6 +584,32 @@
 
             For Each mNode As ClassImageTreeNode In mNodes
                 GetNodesScoreRange(mNode.Nodes, iDiff, bMax)
+            Next
+        End Sub
+
+        Private Shared Sub GetNodesSizesRange(mNodes As TreeNodeCollection, ByRef iSize As Double, bMax As Boolean)
+            If (mNodes Is Nothing) Then
+                Return
+            End If
+
+            For Each mNode As ClassImageTreeNode In mNodes
+                If (bMax) Then
+                    If (iSize = Double.MinValue OrElse iSize = Double.MaxValue OrElse
+                        mNode.m_ImageInfo.iFileSize > iSize) Then
+
+                        iSize = mNode.m_ImageInfo.iFileSize
+                    End If
+                Else
+                    If (iSize = Double.MinValue OrElse iSize = Double.MaxValue OrElse
+                        mNode.m_ImageInfo.iFileSize < iSize) Then
+
+                        iSize = mNode.m_ImageInfo.iFileSize
+                    End If
+                End If
+            Next
+
+            For Each mNode As ClassImageTreeNode In mNodes
+                GetNodesSizesRange(mNode.Nodes, iSize, bMax)
             Next
         End Sub
 

@@ -335,7 +335,7 @@ Partial Class FormMain
         '
         Me.ContextMenuStrip_Images.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ToolStripMenuItem_Open, Me.ToolStripMenuItem_OpenExplorer, Me.ToolStripSeparator1, Me.ToolStripMenuItem1, Me.ToolStripComboBox_ShowDiffPreview, Me.ToolStripMenuItem_CalcImageScore, Me.ToolStripMenuItem_CalcImageRes, Me.ToolStripMenuItem_CalcFileTime, Me.ToolStripSeparator2, Me.ToolStripMenuItem_Remove})
         Me.ContextMenuStrip_Images.Name = "ContextMenuStrip_Images"
-        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 197)
+        Me.ContextMenuStrip_Images.Size = New System.Drawing.Size(230, 219)
         '
         'ToolStripMenuItem_Open
         '
