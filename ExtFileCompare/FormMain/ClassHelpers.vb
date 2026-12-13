@@ -444,14 +444,12 @@
                         Dim mNodeSizes As New Dictionary(Of ClassImageTreeNode, Double)
 
                         For Each mItem In mSortedNodes
-                            Dim iSize As Double
+                            Dim iSize = mItem.m_ImageInfo.iFileSize
 
                             If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBSIZE_A) Then
-                                iSize = mItem.m_ImageInfo.iFileSize
-                                GetNodesSizesRange(mItem.Nodes, iSize, True)
-                            Else
-                                iSize = mItem.m_ImageInfo.iFileSize
                                 GetNodesSizesRange(mItem.Nodes, iSize, False)
+                            Else
+                                GetNodesSizesRange(mItem.Nodes, iSize, True)
                             End If
 
                             mNodeSizes(mItem) = iSize
@@ -471,14 +469,12 @@
                         Dim mNodeDates As New Dictionary(Of ClassImageTreeNode, Date)
 
                         For Each mItem In mSortedNodes
-                            Dim mDate As Date
+                            Dim mDate = mItem.m_ImageInfo.mFileEditedDate
 
                             If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A) Then
-                                mDate = mItem.m_ImageInfo.mFileEditedDate
-                                GetNodesDatesRange(mItem.Nodes, mDate, True)
-                            Else
-                                mDate = mItem.m_ImageInfo.mFileEditedDate
                                 GetNodesDatesRange(mItem.Nodes, mDate, False)
+                            Else
+                                GetNodesDatesRange(mItem.Nodes, mDate, True)
                             End If
 
                             mNodeDates(mItem) = mDate
@@ -498,14 +494,12 @@
                         Dim mNodeDiffs As New Dictionary(Of ClassImageTreeNode, Double)
 
                         For Each mItem In mSortedNodes
-                            Dim mDiff As Double
+                            Dim mDiff = Double.MinValue
 
                             If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A) Then
-                                mDiff = Double.MinValue
-                                GetNodesScoreRange(mItem.Nodes, mDiff, True)
-                            Else
-                                mDiff = Double.MinValue
                                 GetNodesScoreRange(mItem.Nodes, mDiff, False)
+                            Else
+                                GetNodesScoreRange(mItem.Nodes, mDiff, True)
                             End If
 
                             mNodeDiffs(mItem) = mDiff
