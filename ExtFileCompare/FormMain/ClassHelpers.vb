@@ -500,7 +500,7 @@
                         For Each mItem In mSortedNodes
                             Dim mDiff As Double
 
-                            If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDATE_A) Then
+                            If (mSortBy.iSortBy = STRUC_SORT_BY_TYPE.ENUM_SORT_BY.FILECOMBDIFF_A) Then
                                 mDiff = Double.MinValue
                                 GetNodesScoreRange(mItem.Nodes, mDiff, True)
                             Else
